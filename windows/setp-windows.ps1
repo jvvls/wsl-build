@@ -477,8 +477,8 @@ function Install-Packages {
             @{ Name = "Node.js LTS"; Ids = @("OpenJS.NodeJS.LTS"); Silent = $true },
             @{ Name = "Go"; Ids = @("GoLang.Go"); Silent = $true },
             @{ Name = "Python 3.12"; Ids = @("Python.Python.3.12"); Silent = $true },
-            @{ Name = "Temurin JDK 17"; Ids = @("EclipseAdoptium.Temurin.17.JDK"); Silent = $true },
-            @{ Name = "Temurin JDK 21"; Ids = @("EclipseAdoptium.Temurin.21.JDK"); Silent = $true }
+            @{ Name = "Temurin JDK 11"; Ids = @("EclipseAdoptium.Temurin.11.JDK"); Silent = $true },
+            @{ Name = "Temurin JDK 17"; Ids = @("EclipseAdoptium.Temurin.17.JDK"); Silent = $true }
         )
     }
 
@@ -546,14 +546,43 @@ function Install-SparkWinutils {
         return
     }
 
-    Write-Section "Configurando Hadoop winutils para Spark"
+    Write-Section "Configurando Spark e Hadoop winutils no Windows"
 
     $appsRoot = Join-Path $env:SystemDrive "apps"
+    $sparkVersion = "3.5.1"
+    $sparkArchiveName = "spark-$sparkVersion-bin-hadoop3"
+    $sparkHome = Join-Path $appsRoot "spark"
+    $sparkArchive = Join-Path $env:TEMP "$sparkArchiveName.tgz"
+    $sparkUrl = "https://archive.apache.org/dist/spark/spark-$sparkVersion/$sparkArchiveName.tgz"
     $hadoopHome = Join-Path $appsRoot "hadoop"
     $hadoopBin = Join-Path $hadoopHome "bin"
     $winutilsBaseUrl = "https://raw.githubusercontent.com/steveloughran/winutils/master/hadoop-3.0.0/bin"
 
-    New-Item -ItemType Directory -Force -Path $hadoopBin | Out-Null
+    New-Item -ItemType Directory -Force -Path $appsRoot, $hadoopBin | Out-Null
+
+    if (Test-Path (Join-Path $sparkHome "bin\spark-shell.cmd")) {
+        Write-Ok "Spark ja existe em $sparkHome"
+    } else {
+        Invoke-Safely "Baixar Apache Spark $sparkVersion" {
+            Invoke-WebRequest -Uri $sparkUrl -OutFile $sparkArchive -UseBasicParsing
+        }
+
+        Invoke-Safely "Extrair Apache Spark $sparkVersion" {
+            $extracted = Join-Path $appsRoot $sparkArchiveName
+            if (Test-Path $extracted) {
+                Remove-Item -Recurse -Force -Path $extracted
+            }
+
+            tar -xzf $sparkArchive -C $appsRoot
+            Assert-NativeSuccess "Extrair arquivo do Spark"
+
+            if (Test-Path $sparkHome) {
+                Remove-Item -Recurse -Force -Path $sparkHome
+            }
+
+            Rename-Item -Path $extracted -NewName "spark"
+        }
+    }
 
     foreach ($file in @("winutils.exe", "hadoop.dll")) {
         $target = Join-Path $hadoopBin $file
@@ -568,16 +597,25 @@ function Install-SparkWinutils {
         }
     }
 
+    [Environment]::SetEnvironmentVariable("SPARK_HOME", $sparkHome, "Machine")
     [Environment]::SetEnvironmentVariable("HADOOP_HOME", $hadoopHome, "Machine")
+    Add-MachinePathEntry "%SPARK_HOME%\bin"
     Add-MachinePathEntry "%HADOOP_HOME%\bin"
 
+    $env:SPARK_HOME = $sparkHome
     $env:HADOOP_HOME = $hadoopHome
+    $sparkBin = Join-Path $sparkHome "bin"
+    if ($env:Path -notmatch [regex]::Escape($sparkBin)) {
+        $env:Path = "$env:Path;$sparkBin"
+    }
+
     if ($env:Path -notmatch [regex]::Escape($hadoopBin)) {
         $env:Path = "$env:Path;$hadoopBin"
     }
 
+    Write-Ok "SPARK_HOME configurado para $sparkHome"
     Write-Ok "HADOOP_HOME configurado para $hadoopHome"
-    Write-Warn "O Spark principal será instalado no WSL via SDKMAN. Abra um novo terminal para o PATH do Windows refletir HADOOP_HOME."
+    Write-Warn "Abra um novo terminal para o Windows refletir SPARK_HOME e HADOOP_HOME no PATH."
 }
 
 function Remove-BloatAppx {
@@ -1111,8 +1149,8 @@ function Configure-WslDistro {
         Assert-NativeSuccess "Criar usuário Linux $safeUser"
         wsl -d $WslDistro -u root -- bash -lc "echo '$safeUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/$safeUser-bootstrap && chmod 440 /etc/sudoers.d/$safeUser-bootstrap"
         Assert-NativeSuccess "Criar sudo temporário para bootstrap de $safeUser"
-        wsl -d $WslDistro -u root -- bash -lc "printf '[user]\ndefault=$safeUser\n' > /etc/wsl.conf"
-        Assert-NativeSuccess "Configurar usuário padrão do WSL"
+        wsl -d $WslDistro -u root -- bash -lc "printf '[boot]\nsystemd=true\n\n[interop]\nenabled=true\nappendWindowsPath=false\n\n[user]\ndefault=$safeUser\n' > /etc/wsl.conf"
+        Assert-NativeSuccess "Configurar systemd, isolamento de PATH e usuário padrão do WSL"
         wsl --terminate $WslDistro
         Assert-NativeSuccess "Reiniciar distro WSL"
     }

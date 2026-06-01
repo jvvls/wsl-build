@@ -74,9 +74,8 @@ O script `install.sh` prepara:
 - Node.js via NVM
 - npm, pnpm e yarn
 - TypeScript, ts-node, tsx, ESLint, Prettier, Vite, live-server, htmlhint e stylelint
-- SDKMAN
-- Java 11 e 17
-- Apache Spark opcional via SDKMAN, usando Java 11 do SDKMAN
+- OpenJDK 11 e 17 via APT
+- Apache Spark opcional via tarball Apache, usando Java 11 sem trocar o Java 17 padrao
 - Python 3, pip, venv, pipx e Poetry
 - Go
 - infraestrutura local de bancos via Docker Compose
@@ -151,7 +150,7 @@ O script faz, em ordem geral:
 - verifica se o `winget` esta disponivel
 - instala apps base e ferramentas de desenvolvimento pelo `winget`
 - aplica um debloat conservador do Windows 11
-- configura `C:\apps\hadoop\bin` com `winutils.exe` e `hadoop.dll` para projetos Spark/Hadoop no Windows
+- configura `C:\apps\spark` e `C:\apps\hadoop\bin` para projetos Spark/Hadoop no Windows
 - configura Git basico no Windows
 - cria arquivos de configuracao em `%USERPROFILE%\dev-setup\windows`
 - instala e inicia os keybinds do AutoHotkey
@@ -186,7 +185,7 @@ Parametros principais:
 - `-InstallGamingApps $false`: pula Steam, Discord, Stremio, VLC e runtimes de jogos
 - `-InstallDevGuiApps $false`: pula apps graficos de desenvolvimento
 - `-InstallWindowManager $false`: pula GlazeWM
-- `-InstallSparkTools $true`: instala Spark no WSL via SDKMAN e configura Hadoop winutils no Windows
+- `-InstallSparkTools $true`: instala Spark no WSL via tarball Apache e configura Spark/Hadoop winutils no Windows
 - `-InstallSparkTools $false`: pula Spark e winutils
 - `-ConfigureWsl $true`: habilita e configura o WSL sem perguntar
 - `-ConfigureWsl $false`: nao habilita nem configura WSL
@@ -211,6 +210,7 @@ Depois do reboot, rode o script novamente como Administrador ou deixe a retomada
 %USERPROFILE%\dev-setup\windows\ahk\jal-hotkeys.ahk
 %USERPROFILE%\.glzr\glazewm\config.yaml
 %USERPROFILE%\dev-setup-logs\setup-windows-*.log
+C:\apps\spark\bin\spark-shell.cmd
 C:\apps\hadoop\bin\winutils.exe
 C:\apps\hadoop\bin\hadoop.dll
 ```
@@ -219,10 +219,10 @@ C:\apps\hadoop\bin\hadoop.dll
 
 O setup segue a ideia do tutorial manual, mas divide as responsabilidades:
 
-- no WSL, instala o Apache Spark `3.5.1` pelo SDKMAN quando `INSTALL_SPARK_SELECTED=true` ou `-InstallSparkTools $true`
-- no WSL, fixa o Spark para usar Java 11 do SDKMAN sem trocar o Java padrao do terminal, que continua no Java 17
-- no Windows, cria `C:\apps\hadoop\bin`, baixa `winutils.exe` e `hadoop.dll` da versao Hadoop `3.0.0` e define `HADOOP_HOME=C:\apps\hadoop`
-- no Windows, adiciona `%HADOOP_HOME%\bin` ao `PATH` do sistema
+- no WSL, instala o Apache Spark `3.5.1` em `~/apps/spark` quando `INSTALL_SPARK_SELECTED=true` ou `-InstallSparkTools $true`
+- no WSL, fixa o Spark para usar OpenJDK 11 em `conf/spark-env.sh` sem trocar o Java padrao do terminal, que continua no Java 17
+- no Windows, cria `C:\apps\spark`, define `SPARK_HOME=C:\apps\spark` e adiciona `%SPARK_HOME%\bin` ao `PATH`
+- no Windows, cria `C:\apps\hadoop\bin`, baixa `winutils.exe` e `hadoop.dll` da versao Hadoop `3.0.0`, define `HADOOP_HOME=C:\apps\hadoop` e adiciona `%HADOOP_HOME%\bin` ao `PATH`
 
 Para testar no WSL depois de abrir um terminal novo:
 
@@ -234,7 +234,7 @@ spark-submit --version
 Variaveis importantes para projetos de ETL:
 
 ```text
-SPARK_HOME=$HOME/.sdkman/candidates/spark/current
+SPARK_HOME=$HOME/apps/spark
 HADOOP_HOME=C:\apps\hadoop
 PYSPARK_PYTHON=python3
 ```
@@ -672,7 +672,7 @@ pnpm install
 pnpm dev
 ```
 
-## Java e SDKMAN
+## Java e Spark
 
 Versoes instaladas:
 
@@ -684,21 +684,24 @@ O Java 17 fica como padrao do terminal.
 Ver a versao atual:
 
 ```bash
-sdk current java
 java -version
+javac -version
 ```
 
-Listar versoes:
+Ver os caminhos configurados:
 
 ```bash
-sdk list java
+echo "$JAVA_11_HOME"
+echo "$JAVA_17_HOME"
+echo "$JAVA_HOME"
 ```
 
-Trocar de versao:
+O Java default deve ser o 17. O Java 11 fica instalado lado a lado para o Spark.
+
+Verificar o Java usado pelo Spark:
 
 ```bash
-sdk use java <versao>
-sdk default java <versao>
+grep JAVA_HOME "$SPARK_HOME/conf/spark-env.sh"
 ```
 
 Instalar Apache Spark opcionalmente:
@@ -707,7 +710,7 @@ Instalar Apache Spark opcionalmente:
 INSTALL_SPARK_SELECTED=true ./install.sh
 ```
 
-O Spark fica configurado para usar Java 11 do SDKMAN em `conf/spark-env.sh`, sem mudar o Java padrao do terminal.
+O Spark fica configurado para usar Java 11 em `conf/spark-env.sh`, sem mudar o Java padrao do terminal.
 
 ## Python
 

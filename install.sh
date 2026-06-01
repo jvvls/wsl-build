@@ -123,6 +123,57 @@ upsert_shell_block() {
   fi
 }
 
+prepend_path_once() {
+  local path_to_add="$1"
+
+  case ":$PATH:" in
+    *":$path_to_add:"*) ;;
+    *) export PATH="$path_to_add:$PATH" ;;
+  esac
+}
+
+java_home_for_major() {
+  local major="$1"
+  local arch
+  local java_home
+
+  arch="$(dpkg --print-architecture)"
+  java_home="/usr/lib/jvm/java-${major}-openjdk-${arch}"
+
+  if [ -d "$java_home" ]; then
+    printf "%s\n" "$java_home"
+    return
+  fi
+
+  find /usr/lib/jvm -mindepth 1 -maxdepth 1 -type d -name "java-${major}-openjdk-*" |
+    sort |
+    tail -n 1
+}
+
+remove_windows_path_entries() {
+  local old_ifs="$IFS"
+  local path_entry
+  local clean_path=""
+
+  IFS=:
+  for path_entry in $PATH; do
+    case "$path_entry" in
+      /mnt/*)
+        continue
+        ;;
+    esac
+
+    if [ -z "$clean_path" ]; then
+      clean_path="$path_entry"
+    else
+      clean_path="$clean_path:$path_entry"
+    fi
+  done
+  IFS="$old_ifs"
+
+  export PATH="$clean_path"
+}
+
 is_wsl() {
   grep -qiE "microsoft|wsl" /proc/version 2>/dev/null
 }
@@ -349,102 +400,86 @@ install_nvm_node() {
   append_shell_block "$HOME/.bashrc" "WSL DEV ENV - NVM" "$nvm_block"
 }
 
-install_sdkman_java() {
-  log "Instalando SDKMAN e JDKs 11 e 17..."
+install_java_jdks() {
+  log "Instalando OpenJDK 11 para Spark e OpenJDK 17 como Java padrao..."
 
-  if [ ! -d "$HOME/.sdkman" ]; then
-    curl -s "https://get.sdkman.io" | bash
+  sudo apt-get install -y openjdk-11-jdk openjdk-17-jdk
+
+  JAVA_11_HOME="$(java_home_for_major 11)"
+  JAVA_17_HOME="$(java_home_for_major 17)"
+
+  if [ -z "$JAVA_11_HOME" ] || [ ! -x "$JAVA_11_HOME/bin/java" ]; then
+    error "Java 11 nao foi encontrado depois da instalacao."
   fi
 
-  # shellcheck disable=SC1091
-  source "$HOME/.sdkman/bin/sdkman-init.sh"
+  if [ -z "$JAVA_17_HOME" ] || [ ! -x "$JAVA_17_HOME/bin/java" ]; then
+    error "Java 17 nao foi encontrado depois da instalacao."
+  fi
 
-  sdk selfupdate force || true
-  sdk flush candidates || true
+  sudo update-alternatives --set java "$JAVA_17_HOME/bin/java"
+  sudo update-alternatives --set javac "$JAVA_17_HOME/bin/javac"
+  sudo update-alternatives --set jar "$JAVA_17_HOME/bin/jar" || true
 
-  install_java_major() {
-    local major="$1"
-    local version
+  export JAVA_HOME="$JAVA_17_HOME"
+  prepend_path_once "$JAVA_HOME/bin"
 
-    version="$(
-      sdk list java |
-      sed 's/\x1b\[[0-9;]*m//g' |
-      awk -F'|' -v major="$major" '
-        $1 ~ /Temurin/ {
-          gsub(/^[ \t]+|[ \t]+$/, "", $3)
-          gsub(/^[ \t]+|[ \t]+$/, "", $6)
-          if ($3 ~ "^" major "\\.") {
-            print $6
-            exit
-          }
-        }
-      '
-    )"
+  local java_block
+  java_block="export JAVA_11_HOME=\"$JAVA_11_HOME\"
+export JAVA_17_HOME=\"$JAVA_17_HOME\"
+export JAVA_HOME=\"\$JAVA_17_HOME\"
+case \":\$PATH:\" in
+  *\":\$JAVA_HOME/bin:\"*) ;;
+  *) export PATH=\"\$JAVA_HOME/bin:\$PATH\" ;;
+esac"
 
-    if [ -z "$version" ]; then
-      error "Não consegui encontrar Java Temurin $major no SDKMAN."
-    fi
+  upsert_shell_block "$HOME/.zshrc" "WSL DEV ENV - JAVA" "$java_block"
+  upsert_shell_block "$HOME/.bashrc" "WSL DEV ENV - JAVA" "$java_block"
 
-    sdk install java "$version" || true
-
-    if [ "$major" = "11" ]; then
-      SDKMAN_JAVA_11_VERSION="$version"
-    fi
-
-    if [ "$major" = "17" ]; then
-      SDKMAN_JAVA_17_VERSION="$version"
-      sdk default java "$version"
-    fi
-  }
-
-  install_java_major 11
-  install_java_major 17
-
-  local sdkman_block
-  sdkman_block='export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"'
-
-  append_shell_block "$HOME/.zshrc" "WSL DEV ENV - SDKMAN" "$sdkman_block"
-  append_shell_block "$HOME/.bashrc" "WSL DEV ENV - SDKMAN" "$sdkman_block"
+  log "Java 17 configurado como padrao: $JAVA_17_HOME"
+  log "Java 11 reservado para Spark: $JAVA_11_HOME"
 }
 
-install_optional_spark() {
+install_apache_spark() {
   if [ "$INSTALL_SPARK_SELECTED" != "true" ]; then
-    log "Pulando instalação opcional do Apache Spark."
+    log "Pulando instalacao opcional do Apache Spark."
     return
   fi
 
   local spark_version="${SPARK_VERSION:-3.5.1}"
-  local spark_install_dir="$HOME/.sdkman/candidates/spark/current"
-  local spark_java_home
+  local spark_archive_name="spark-${spark_version}-bin-hadoop3"
+  local spark_url="${SPARK_URL:-https://archive.apache.org/dist/spark/spark-${spark_version}/${spark_archive_name}.tgz}"
+  local apps_dir="${APPS_DIR:-$HOME/apps}"
+  local spark_install_dir="${SPARK_INSTALL_DIR:-$apps_dir/spark}"
+  local tmp_dir
   local spark_block
 
-  log "Instalando Apache Spark ${spark_version} pelo SDKMAN para ETL..."
-
-  # shellcheck disable=SC1091
-  source "$HOME/.sdkman/bin/sdkman-init.sh"
-
-  if [ -z "${SDKMAN_JAVA_11_VERSION:-}" ]; then
-    SDKMAN_JAVA_11_VERSION="$(find "$HOME/.sdkman/candidates/java" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep '^11\.' | sort -V | tail -n 1)"
+  if [ -z "${JAVA_11_HOME:-}" ]; then
+    JAVA_11_HOME="$(java_home_for_major 11)"
   fi
 
-  if [ -z "$SDKMAN_JAVA_11_VERSION" ]; then
-    error "Java 11 não encontrado no SDKMAN. A função install_sdkman_java precisa rodar antes do Spark."
+  if [ -z "$JAVA_11_HOME" ] || [ ! -x "$JAVA_11_HOME/bin/java" ]; then
+    error "Java 11 nao encontrado. A funcao install_java_jdks precisa rodar antes do Spark."
   fi
 
-  spark_java_home="$HOME/.sdkman/candidates/java/$SDKMAN_JAVA_11_VERSION"
+  log "Instalando Apache Spark ${spark_version} em $spark_install_dir..."
 
-  if [ ! -d "$HOME/.sdkman/candidates/spark/$spark_version" ]; then
-    sdk install spark "$spark_version"
+  mkdir -p "$apps_dir"
+
+  if [ ! -x "$spark_install_dir/bin/spark-shell" ]; then
+    tmp_dir="$(mktemp -d)"
+    curl -fL "$spark_url" -o "$tmp_dir/spark.tgz"
+    tar -xzf "$tmp_dir/spark.tgz" -C "$tmp_dir"
+    rm -rf "$spark_install_dir"
+    mv "$tmp_dir/$spark_archive_name" "$spark_install_dir"
+    rm -rf "$tmp_dir"
+  else
+    log "Spark ja instalado em $spark_install_dir."
   fi
-
-  sdk default spark "$spark_version"
-  sdk use spark "$spark_version"
 
   mkdir -p "$spark_install_dir/conf"
 
   cat > "$spark_install_dir/conf/spark-env.sh" <<EOF
-export JAVA_HOME="$spark_java_home"
+export JAVA_HOME="$JAVA_11_HOME"
 export SPARK_LOCAL_IP=127.0.0.1
 export SPARK_LOCAL_HOSTNAME=localhost
 EOF
@@ -452,7 +487,12 @@ EOF
   chmod +x "$spark_install_dir/conf/spark-env.sh"
 
   spark_block="export SPARK_HOME=\"$spark_install_dir\"
-export PATH=\"\$PATH:\$SPARK_HOME/bin\"
+if [ -d \"\$SPARK_HOME/bin\" ]; then
+  case \":\$PATH:\" in
+    *\":\$SPARK_HOME/bin:\"*) ;;
+    *) export PATH=\"\$PATH:\$SPARK_HOME/bin\" ;;
+  esac
+fi
 export SPARK_LOCAL_IP=127.0.0.1
 export SPARK_LOCAL_HOSTNAME=localhost
 export PYSPARK_PYTHON=python3"
@@ -460,8 +500,14 @@ export PYSPARK_PYTHON=python3"
   upsert_shell_block "$HOME/.zshrc" "WSL DEV ENV - SPARK" "$spark_block"
   upsert_shell_block "$HOME/.bashrc" "WSL DEV ENV - SPARK" "$spark_block"
 
-  warn "Spark configurado para usar Java 11 do SDKMAN em: $spark_java_home"
-  warn "O Java padrão do terminal continua sendo o Java 17."
+  export SPARK_HOME="$spark_install_dir"
+  case ":$PATH:" in
+    *":$SPARK_HOME/bin:"*) ;;
+    *) export PATH="$PATH:$SPARK_HOME/bin" ;;
+  esac
+
+  warn "Spark configurado para usar Java 11 em: $JAVA_11_HOME"
+  warn "O Java padrao do terminal continua sendo o Java 17."
 }
 
 install_python_tools() {
@@ -766,19 +812,20 @@ pnpm -v
 tsc -v
 echo
 
-echo "[Java / SDKMAN]"
-export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+echo "[Java]"
 java -version
-sdk current java
+javac -version
+echo "JAVA_HOME=${JAVA_HOME:-}"
+echo "JAVA_11_HOME=${JAVA_11_HOME:-}"
+echo "JAVA_17_HOME=${JAVA_17_HOME:-}"
 echo
 
 echo "[Spark]"
 if command -v spark-shell >/dev/null 2>&1; then
   spark-shell --version
-  echo "SPARK_HOME=${SPARK_HOME:-$HOME/.sdkman/candidates/spark/current}"
+  echo "SPARK_HOME=${SPARK_HOME:-$HOME/apps/spark}"
 else
-  echo "Spark não instalado. Rode com INSTALL_SPARK_SELECTED=true para instalar pelo SDKMAN."
+  echo "Spark nao instalado. Rode com INSTALL_SPARK_SELECTED=true para instalar pelo tarball Apache."
 fi
 echo
 
@@ -913,13 +960,14 @@ main() {
   mkdir -p "$DEV_DIR"
 
   configure_wsl
+  remove_windows_path_entries
   install_base_packages
   configure_git
   install_oh_my_zsh
   install_docker
   install_nvm_node
-  install_sdkman_java
-  install_optional_spark
+  install_java_jdks
+  install_apache_spark
   install_python_tools
   install_go
   create_dev_infra

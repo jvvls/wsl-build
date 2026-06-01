@@ -193,9 +193,9 @@ if ($LASTEXITCODE -eq 0) {
     Fail "PATH do WSL contem /mnt/c"
 }
 
-$sparkInWsl = & wsl -d $WslDistro -- bash -lc 'source "$HOME/.sdkman/bin/sdkman-init.sh" >/dev/null 2>&1; command -v spark-shell >/dev/null 2>&1' 2>$null
+$sparkInWsl = & wsl -d $WslDistro -- bash -lc 'command -v spark-shell >/dev/null 2>&1 && test -f "$HOME/apps/spark/conf/spark-env.sh" && grep -q "java-11-openjdk" "$HOME/apps/spark/conf/spark-env.sh"' 2>$null
 if ($LASTEXITCODE -eq 0) {
-    Pass "Spark encontrado no WSL via SDKMAN"
+    Pass "Spark encontrado no WSL usando Java 11"
 } elseif ($SkipSparkTools) {
     Skip "Spark no WSL pulado por parametro"
 } else {
@@ -232,6 +232,20 @@ Write-Host "== Spark / Hadoop Windows ==" -ForegroundColor Cyan
 if ($SkipSparkTools) {
     Skip "validacao de Spark/Hadoop Windows pulada por parametro"
 } else {
+    $sparkHome = [Environment]::GetEnvironmentVariable("SPARK_HOME", "Machine")
+    if ($sparkHome -eq "C:\apps\spark") {
+        Pass "SPARK_HOME do sistema configurado: $sparkHome"
+    } else {
+        Fail "SPARK_HOME do sistema fora do esperado: $sparkHome"
+    }
+
+    $sparkShell = "C:\apps\spark\bin\spark-shell.cmd"
+    if (Test-Path $sparkShell) {
+        Pass "spark-shell.cmd encontrado"
+    } else {
+        Fail "spark-shell.cmd nao encontrado em $sparkShell"
+    }
+
     $hadoopHome = [Environment]::GetEnvironmentVariable("HADOOP_HOME", "Machine")
     if ($hadoopHome -eq "C:\apps\hadoop") {
         Pass "HADOOP_HOME do sistema configurado: $hadoopHome"
@@ -254,6 +268,12 @@ if ($SkipSparkTools) {
     }
 
     $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    if ($machinePath -match [regex]::Escape("%SPARK_HOME%\bin")) {
+        Pass "PATH do sistema contem %SPARK_HOME%\bin"
+    } else {
+        Fail "PATH do sistema nao contem %SPARK_HOME%\bin"
+    }
+
     if ($machinePath -match [regex]::Escape("%HADOOP_HOME%\bin")) {
         Pass "PATH do sistema contem %HADOOP_HOME%\bin"
     } else {

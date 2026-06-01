@@ -104,6 +104,24 @@ check_command_not_windows_path() {
   check_not_windows_path "$label" "$command_path"
 }
 
+java_home_for_major() {
+  local major="$1"
+  local arch
+  local java_home
+
+  arch="$(dpkg --print-architecture)"
+  java_home="/usr/lib/jvm/java-${major}-openjdk-${arch}"
+
+  if [ -d "$java_home" ]; then
+    printf "%s\n" "$java_home"
+    return
+  fi
+
+  find /usr/lib/jvm -mindepth 1 -maxdepth 1 -type d -name "java-${major}-openjdk-*" |
+    sort |
+    tail -n 1
+}
+
 printf '\n== Sistema ==\n'
 if grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null; then
   ok "rodando dentro do WSL"
@@ -142,7 +160,7 @@ check_not_windows_path "HOME" "$HOME"
 check_linux_home_path "DEV_DIR" "$DEV_DIR"
 check_linux_home_path "INFRA_DIR" "$INFRA_DIR"
 check_linux_home_path "NVM_DIR esperado" "$HOME/.nvm"
-check_linux_home_path "SDKMAN_DIR esperado" "$HOME/.sdkman"
+check_linux_home_path "APPS_DIR esperado" "$HOME/apps"
 check_linux_home_path "GOPATH esperado" "$HOME/go"
 
 if [ -d "$DEV_DIR" ]; then
@@ -210,18 +228,14 @@ check_command_not_windows_path npm "npm"
 check_command_not_windows_path pnpm "pnpm"
 
 printf '\n== Java ==\n'
+JAVA_11_HOME="${JAVA_11_HOME:-$(java_home_for_major 11)}"
+JAVA_17_HOME="${JAVA_17_HOME:-$(java_home_for_major 17)}"
+JAVA_HOME="${JAVA_HOME:-$JAVA_17_HOME}"
+
 check_command java "Java"
 check_command javac "javac"
 check_command_not_windows_path java "Java"
 check_command_not_windows_path javac "javac"
-
-if [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
-  # shellcheck disable=SC1090
-  . "$HOME/.sdkman/bin/sdkman-init.sh"
-  ok "SDKMAN carregado"
-else
-  bad "SDKMAN nao encontrado em ~/.sdkman/bin/sdkman-init.sh"
-fi
 
 if java -version >/tmp/dev-setup-java.out 2>&1; then
   ok "java responde"
@@ -230,22 +244,34 @@ else
   sed 's/^/  /' /tmp/dev-setup-java.out >&2
 fi
 
-if sdk current java >/tmp/dev-setup-sdk-java.out 2>&1; then
-  ok "sdk current java responde"
+if java -version 2>&1 | grep -q 'version "17\.'; then
+  ok "Java default e 17"
 else
-  bad "sdk current java nao respondeu"
-  sed 's/^/  /' /tmp/dev-setup-sdk-java.out >&2
+  bad "Java default nao parece ser 17"
+  java -version 2>&1 | sed 's/^/  /' >&2
 fi
 
-if [ -n "${JAVA_HOME:-}" ]; then
+if [ -n "${JAVA_11_HOME:-}" ] && [ -x "$JAVA_11_HOME/bin/java" ]; then
+  check_not_windows_path "JAVA_11_HOME" "$JAVA_11_HOME"
+else
+  bad "JAVA_11_HOME nao definido ou invalido"
+fi
+
+if [ -n "${JAVA_17_HOME:-}" ] && [ -x "$JAVA_17_HOME/bin/java" ]; then
+  check_not_windows_path "JAVA_17_HOME" "$JAVA_17_HOME"
+else
+  bad "JAVA_17_HOME nao definido ou invalido"
+fi
+
+if [ "${JAVA_HOME:-}" = "${JAVA_17_HOME:-}" ]; then
   check_not_windows_path "JAVA_HOME" "$JAVA_HOME"
 else
-  warn_skip "JAVA_HOME nao definido nesta sessao"
+  bad "JAVA_HOME nao aponta para JAVA_17_HOME"
 fi
 
 printf '\n== Spark ==\n'
-if [ -z "${SPARK_HOME:-}" ] && [ -d "$HOME/.sdkman/candidates/spark/current" ]; then
-  export SPARK_HOME="$HOME/.sdkman/candidates/spark/current"
+if [ -z "${SPARK_HOME:-}" ] && [ -d "$HOME/apps/spark" ]; then
+  export SPARK_HOME="$HOME/apps/spark"
 fi
 
 if command -v spark-shell >/dev/null 2>&1; then
@@ -254,11 +280,10 @@ if command -v spark-shell >/dev/null 2>&1; then
   check_command_not_windows_path spark-shell "spark-shell"
   check_runs "spark-shell responde" spark-shell --version
 
-  if sdk current spark >/tmp/dev-setup-sdk-spark.out 2>&1; then
-    ok "sdk current spark responde"
+  if [ -f "$SPARK_HOME/conf/spark-env.sh" ] && grep -qF "export JAVA_HOME=\"$JAVA_11_HOME\"" "$SPARK_HOME/conf/spark-env.sh"; then
+    ok "Spark usa Java 11 em conf/spark-env.sh"
   else
-    bad "sdk current spark nao respondeu"
-    sed 's/^/  /' /tmp/dev-setup-sdk-spark.out >&2
+    bad "Spark nao esta configurado para usar JAVA_11_HOME"
   fi
 
   if [ -n "${SPARK_HOME:-}" ]; then
