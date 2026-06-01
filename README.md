@@ -65,7 +65,8 @@ O script `install.sh` prepara:
 - npm, pnpm e yarn
 - TypeScript, ts-node, tsx, ESLint, Prettier, Vite, live-server, htmlhint e stylelint
 - SDKMAN
-- Java 11, 17 e 21
+- Java 11 e 17
+- Apache Spark opcional, usando Java 11 do SDKMAN
 - Python 3, pip, venv, pipx e Poetry
 - Go
 - infraestrutura local de bancos via Docker Compose
@@ -638,7 +639,8 @@ Versoes instaladas:
 
 - Java 11
 - Java 17
-- Java 21
+
+O Java 17 fica como padrao do terminal.
 
 Ver a versao atual:
 
@@ -659,6 +661,14 @@ Trocar de versao:
 sdk use java <versao>
 sdk default java <versao>
 ```
+
+Instalar Apache Spark opcionalmente:
+
+```bash
+INSTALL_SPARK_SELECTED=true ./install.sh
+```
+
+O Spark fica configurado para usar Java 11 do SDKMAN em `conf/spark-env.sh`, sem mudar o Java padrao do terminal.
 
 ## Python
 

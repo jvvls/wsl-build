@@ -24,6 +24,7 @@ set -euo pipefail
 RUN_APT_UPGRADE="${RUN_APT_UPGRADE:-false}"
 CONFIGURE_WSL="${CONFIGURE_WSL:-true}"
 FORCE_GO_INSTALL="${FORCE_GO_INSTALL:-false}"
+INSTALL_SPARK_SELECTED="${INSTALL_SPARK_SELECTED:-false}"
 
 DEV_DIR="${DEV_DIR:-$HOME/dev}"
 INFRA_DIR="$DEV_DIR/_infra"
@@ -348,7 +349,7 @@ install_nvm_node() {
 }
 
 install_sdkman_java() {
-  log "Instalando SDKMAN e JDKs 11, 17 e 21..."
+  log "Instalando SDKMAN e JDKs 11 e 17..."
 
   if [ ! -d "$HOME/.sdkman" ]; then
     curl -s "https://get.sdkman.io" | bash
@@ -357,24 +358,16 @@ install_sdkman_java() {
   # shellcheck disable=SC1091
   source "$HOME/.sdkman/bin/sdkman-init.sh"
 
-  mkdir -p "$HOME/.sdkman/etc"
-
-  if [ -f "$HOME/.sdkman/etc/config" ]; then
-    sed -i 's/sdkman_auto_answer=false/sdkman_auto_answer=true/g' "$HOME/.sdkman/etc/config" || true
-    sed -i 's/sdkman_auto_selfupdate=false/sdkman_auto_selfupdate=true/g' "$HOME/.sdkman/etc/config" || true
-  fi
-
   sdk selfupdate force || true
   sdk flush candidates || true
-  sdk flush archives || true
 
   install_java_major() {
     local major="$1"
     local version
 
     version="$(
-      sdk list java | \
-      sed 's/\x1b\[[0-9;]*m//g' | \
+      sdk list java |
+      sed 's/\x1b\[[0-9;]*m//g' |
       awk -F'|' -v major="$major" '
         $1 ~ /Temurin/ {
           gsub(/^[ \t]+|[ \t]+$/, "", $3)
@@ -388,25 +381,23 @@ install_sdkman_java() {
     )"
 
     if [ -z "$version" ]; then
-      warn "Não consegui encontrar automaticamente uma JDK Temurin $major no SDKMAN."
-      return
+      error "Não consegui encontrar Java Temurin $major no SDKMAN."
     fi
 
-    if [ -d "$HOME/.sdkman/candidates/java/$version" ]; then
-      log "Java $version já está instalado."
-    else
-      log "Instalando Java $version..."
-      sdk install java "$version"
+    sdk install java "$version" || true
+
+    if [ "$major" = "11" ]; then
+      SDKMAN_JAVA_11_VERSION="$version"
     fi
 
-    if [ "$major" = "21" ]; then
+    if [ "$major" = "17" ]; then
+      SDKMAN_JAVA_17_VERSION="$version"
       sdk default java "$version"
     fi
   }
 
   install_java_major 11
   install_java_major 17
-  install_java_major 21
 
   local sdkman_block
   sdkman_block='export SDKMAN_DIR="$HOME/.sdkman"
@@ -414,6 +405,79 @@ install_sdkman_java() {
 
   append_shell_block "$HOME/.zshrc" "WSL DEV ENV - SDKMAN" "$sdkman_block"
   append_shell_block "$HOME/.bashrc" "WSL DEV ENV - SDKMAN" "$sdkman_block"
+}
+
+install_optional_spark() {
+  if [ "$INSTALL_SPARK_SELECTED" != "true" ]; then
+    log "Pulando instalação opcional do Apache Spark."
+    return
+  fi
+
+  local spark_version="${SPARK_VERSION:-3.5.1}"
+  local spark_hadoop_profile="${SPARK_HADOOP_PROFILE:-hadoop3}"
+  local spark_archive="spark-${spark_version}-bin-${spark_hadoop_profile}.tgz"
+  local spark_dirname="spark-${spark_version}-bin-${spark_hadoop_profile}"
+  local spark_url="${SPARK_URL:-https://dlcdn.apache.org/spark/spark-${spark_version}/${spark_archive}}"
+  local spark_fallback_url="https://archive.apache.org/dist/spark/spark-${spark_version}/${spark_archive}"
+  local spark_apps_dir="${SPARK_APPS_DIR:-$HOME/apps}"
+  local spark_install_dir="$spark_apps_dir/spark"
+  local spark_java_home
+  local spark_block
+  local temp_dir
+
+  log "Instalando Apache Spark ${spark_version} para ETL..."
+
+  # shellcheck disable=SC1091
+  source "$HOME/.sdkman/bin/sdkman-init.sh"
+
+  if [ -z "${SDKMAN_JAVA_11_VERSION:-}" ]; then
+    SDKMAN_JAVA_11_VERSION="$(find "$HOME/.sdkman/candidates/java" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep '^11\.' | sort -V | tail -n 1)"
+  fi
+
+  if [ -z "$SDKMAN_JAVA_11_VERSION" ]; then
+    error "Java 11 não encontrado no SDKMAN. A função install_sdkman_java precisa rodar antes do Spark."
+  fi
+
+  spark_java_home="$HOME/.sdkman/candidates/java/$SDKMAN_JAVA_11_VERSION"
+
+  mkdir -p "$spark_apps_dir"
+
+  if [ -d "$spark_install_dir" ]; then
+    warn "Spark já existe em $spark_install_dir. Vou só garantir a configuração."
+  else
+    temp_dir="$(mktemp -d)"
+
+    if ! wget -O "$temp_dir/$spark_archive" "$spark_url"; then
+      warn "Falha no mirror principal. Tentando archive oficial da Apache..."
+      wget -O "$temp_dir/$spark_archive" "$spark_fallback_url"
+    fi
+
+    tar -xzf "$temp_dir/$spark_archive" -C "$temp_dir"
+    mv "$temp_dir/$spark_dirname" "$spark_install_dir"
+    rm -rf "$temp_dir"
+  fi
+
+  mkdir -p "$spark_install_dir/conf"
+
+  cat > "$spark_install_dir/conf/spark-env.sh" <<EOF
+export JAVA_HOME="$spark_java_home"
+export SPARK_LOCAL_IP=127.0.0.1
+export SPARK_LOCAL_HOSTNAME=localhost
+EOF
+
+  chmod +x "$spark_install_dir/conf/spark-env.sh"
+
+  spark_block="export SPARK_HOME=\"$spark_install_dir\"
+export PATH=\"\$PATH:\$SPARK_HOME/bin\"
+export SPARK_LOCAL_IP=127.0.0.1
+export SPARK_LOCAL_HOSTNAME=localhost
+export PYSPARK_PYTHON=python3"
+
+  upsert_shell_block "$HOME/.zshrc" "WSL DEV ENV - SPARK" "$spark_block"
+  upsert_shell_block "$HOME/.bashrc" "WSL DEV ENV - SPARK" "$spark_block"
+
+  warn "Spark configurado para usar Java 11 do SDKMAN em: $spark_java_home"
+  warn "O Java padrão do terminal continua sendo o Java 17."
 }
 
 install_python_tools() {
@@ -862,6 +926,7 @@ main() {
   install_docker
   install_nvm_node
   install_sdkman_java
+  install_optional_spark
   install_python_tools
   install_go
   create_dev_infra
