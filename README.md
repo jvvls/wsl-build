@@ -6,7 +6,8 @@ irm https://raw.githubusercontent.com/jvvls/wsl-build/main/windows/setp-windows.
 ```
 Rodar apenas WSl:
 ```text
-curl -fsSL https://raw.githubusercontent.com/jvvls/wsl-build/main/install.sh | bash```
+curl -fsSL https://raw.githubusercontent.com/jvvls/wsl-build/main/install.sh | bash
+```
 
 Setup de desenvolvimento com:
 
