@@ -11,6 +11,7 @@ param(
     [bool]$InstallGamingApps = $true,
     [bool]$InstallDevGuiApps = $true,
     [bool]$InstallWindowManager = $true,
+    [bool]$InstallSparkTools = $true,
     [object]$ConfigureWsl = $null,
     [bool]$RemoveOneDrive = $false,
     [bool]$AutoReboot = $false,
@@ -260,6 +261,7 @@ function Register-ResumeAfterReboot {
     if ($DotfilesRepo) { $args += "-DotfilesRepo `"$DotfilesRepo`"" }
     $args += "-InstallNvidiaTools `$$InstallNvidiaTools"
     $args += "-ConfigureWsl `$$ConfigureWsl"
+    $args += "-InstallSparkTools `$$InstallSparkTools"
     if ($AutoReboot) { $args += "-AutoReboot `$true" }
 
     $cmd = "powershell.exe " + ($args -join " ")
@@ -516,6 +518,66 @@ function Install-Packages {
             -Source "msstore" `
             -Silent $false | Out-Null
     }
+}
+
+function Add-MachinePathEntry {
+    param([string]$Entry)
+
+    $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    $pathEntries = @($machinePath -split ";" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+
+    $alreadyExists = $pathEntries |
+        Where-Object { $_.Trim().Equals($Entry, [System.StringComparison]::OrdinalIgnoreCase) } |
+        Select-Object -First 1
+
+    if ($alreadyExists) {
+        Write-Ok "PATH do sistema já contém $Entry"
+        return
+    }
+
+    $newPath = (($pathEntries + $Entry) -join ";")
+    [Environment]::SetEnvironmentVariable("Path", $newPath, "Machine")
+    Write-Ok "PATH do sistema atualizado com $Entry"
+}
+
+function Install-SparkWinutils {
+    if (-not $InstallSparkTools) {
+        Write-Warn "Ferramentas Spark/Hadoop para Windows puladas por parâmetro."
+        return
+    }
+
+    Write-Section "Configurando Hadoop winutils para Spark"
+
+    $appsRoot = Join-Path $env:SystemDrive "apps"
+    $hadoopHome = Join-Path $appsRoot "hadoop"
+    $hadoopBin = Join-Path $hadoopHome "bin"
+    $winutilsBaseUrl = "https://raw.githubusercontent.com/steveloughran/winutils/master/hadoop-3.0.0/bin"
+
+    New-Item -ItemType Directory -Force -Path $hadoopBin | Out-Null
+
+    foreach ($file in @("winutils.exe", "hadoop.dll")) {
+        $target = Join-Path $hadoopBin $file
+
+        if (Test-Path $target) {
+            Write-Ok "$file já existe em $hadoopBin"
+            continue
+        }
+
+        Invoke-Safely "Baixar $file do winutils Hadoop 3.0.0" {
+            Invoke-WebRequest -Uri "$winutilsBaseUrl/$file" -OutFile $target -UseBasicParsing
+        }
+    }
+
+    [Environment]::SetEnvironmentVariable("HADOOP_HOME", $hadoopHome, "Machine")
+    Add-MachinePathEntry "%HADOOP_HOME%\bin"
+
+    $env:HADOOP_HOME = $hadoopHome
+    if ($env:Path -notmatch [regex]::Escape($hadoopBin)) {
+        $env:Path = "$env:Path;$hadoopBin"
+    }
+
+    Write-Ok "HADOOP_HOME configurado para $hadoopHome"
+    Write-Warn "O Spark principal será instalado no WSL via SDKMAN. Abra um novo terminal para o PATH do Windows refletir HADOOP_HOME."
 }
 
 function Remove-BloatAppx {
@@ -1064,7 +1126,12 @@ function Configure-WslDistro {
     if ($WslSetupUrl) {
         Invoke-Safely "Rodar setup WSL remoto" {
             try {
-                wsl -d $WslDistro -u $safeUser -- bash -lc "curl -fsSL '$WslSetupUrl' | bash"
+                $wslInstallCommand = "curl -fsSL '$WslSetupUrl' | bash"
+                if ($InstallSparkTools) {
+                    $wslInstallCommand = "curl -fsSL '$WslSetupUrl' | INSTALL_SPARK_SELECTED=true bash"
+                }
+
+                wsl -d $WslDistro -u $safeUser -- bash -lc $wslInstallCommand
                 Assert-NativeSuccess "Rodar setup Linux no WSL"
             } finally {
                 wsl -d $WslDistro -u root -- bash -lc "rm -f /etc/sudoers.d/$safeUser-bootstrap"
@@ -1112,6 +1179,11 @@ function Final-Cleanup {
     } else {
         Write-Host "5. WSL pulado; rode novamente com -ConfigureWsl `$true se quiser configurar."
     }
+
+    if ($InstallSparkTools) {
+        Write-Host "6. Spark: no WSL, abra um novo terminal e rode: spark-shell --version"
+        Write-Host "7. Hadoop winutils: HADOOP_HOME ficou em C:\apps\hadoop"
+    }
 }
 
 Create-RestorePointSafe
@@ -1123,6 +1195,7 @@ if (-not (Ensure-Winget)) {
 
 Resolve-OptionalInstallChoices
 Install-Packages
+Install-SparkWinutils
 Apply-ManualSafeDebloat
 Apply-Win11DebloatSafeFlags
 Configure-Git

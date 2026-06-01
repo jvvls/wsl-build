@@ -14,6 +14,7 @@ set -euo pipefail
 #   curl -fsSL ... | RUN_APT_UPGRADE=true bash
 #   curl -fsSL ... | CONFIGURE_WSL=false bash
 #   curl -fsSL ... | FORCE_GO_INSTALL=true bash
+#   curl -fsSL ... | INSTALL_SPARK_SELECTED=true bash
 #
 # Philosophy:
 #   - WSL: código, runtimes, Docker, bancos, terminal.
@@ -414,18 +415,11 @@ install_optional_spark() {
   fi
 
   local spark_version="${SPARK_VERSION:-3.5.1}"
-  local spark_hadoop_profile="${SPARK_HADOOP_PROFILE:-hadoop3}"
-  local spark_archive="spark-${spark_version}-bin-${spark_hadoop_profile}.tgz"
-  local spark_dirname="spark-${spark_version}-bin-${spark_hadoop_profile}"
-  local spark_url="${SPARK_URL:-https://dlcdn.apache.org/spark/spark-${spark_version}/${spark_archive}}"
-  local spark_fallback_url="https://archive.apache.org/dist/spark/spark-${spark_version}/${spark_archive}"
-  local spark_apps_dir="${SPARK_APPS_DIR:-$HOME/apps}"
-  local spark_install_dir="$spark_apps_dir/spark"
+  local spark_install_dir="$HOME/.sdkman/candidates/spark/current"
   local spark_java_home
   local spark_block
-  local temp_dir
 
-  log "Instalando Apache Spark ${spark_version} para ETL..."
+  log "Instalando Apache Spark ${spark_version} pelo SDKMAN para ETL..."
 
   # shellcheck disable=SC1091
   source "$HOME/.sdkman/bin/sdkman-init.sh"
@@ -440,22 +434,12 @@ install_optional_spark() {
 
   spark_java_home="$HOME/.sdkman/candidates/java/$SDKMAN_JAVA_11_VERSION"
 
-  mkdir -p "$spark_apps_dir"
-
-  if [ -d "$spark_install_dir" ]; then
-    warn "Spark já existe em $spark_install_dir. Vou só garantir a configuração."
-  else
-    temp_dir="$(mktemp -d)"
-
-    if ! wget -O "$temp_dir/$spark_archive" "$spark_url"; then
-      warn "Falha no mirror principal. Tentando archive oficial da Apache..."
-      wget -O "$temp_dir/$spark_archive" "$spark_fallback_url"
-    fi
-
-    tar -xzf "$temp_dir/$spark_archive" -C "$temp_dir"
-    mv "$temp_dir/$spark_dirname" "$spark_install_dir"
-    rm -rf "$temp_dir"
+  if [ ! -d "$HOME/.sdkman/candidates/spark/$spark_version" ]; then
+    sdk install spark "$spark_version"
   fi
+
+  sdk default spark "$spark_version"
+  sdk use spark "$spark_version"
 
   mkdir -p "$spark_install_dir/conf"
 
@@ -787,6 +771,15 @@ export SDKMAN_DIR="$HOME/.sdkman"
 [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
 java -version
 sdk current java
+echo
+
+echo "[Spark]"
+if command -v spark-shell >/dev/null 2>&1; then
+  spark-shell --version
+  echo "SPARK_HOME=${SPARK_HOME:-$HOME/.sdkman/candidates/spark/current}"
+else
+  echo "Spark não instalado. Rode com INSTALL_SPARK_SELECTED=true para instalar pelo SDKMAN."
+fi
 echo
 
 echo "[Python]"

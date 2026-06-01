@@ -3,7 +3,8 @@
 
 param(
     [string]$WslDistro = "Ubuntu",
-    [switch]$RequireNvidiaTools
+    [switch]$RequireNvidiaTools,
+    [switch]$SkipSparkTools
 )
 
 $ErrorActionPreference = "Continue"
@@ -192,6 +193,15 @@ if ($LASTEXITCODE -eq 0) {
     Fail "PATH do WSL contem /mnt/c"
 }
 
+$sparkInWsl = & wsl -d $WslDistro -- bash -lc 'source "$HOME/.sdkman/bin/sdkman-init.sh" >/dev/null 2>&1; command -v spark-shell >/dev/null 2>&1' 2>$null
+if ($LASTEXITCODE -eq 0) {
+    Pass "Spark encontrado no WSL via SDKMAN"
+} elseif ($SkipSparkTools) {
+    Skip "Spark no WSL pulado por parametro"
+} else {
+    Fail "Spark nao encontrado no WSL; rode o setup com -InstallSparkTools `$true"
+}
+
 $devPath = & wsl -d $WslDistro -- bash -lc 'printf "%s" "$HOME/dev"' 2>$null | Out-String
 $devPath = $devPath.Trim()
 if ($devPath -match "^/home/[^/]+/dev$") {
@@ -215,6 +225,40 @@ if (Test-Path $glazeFile) {
     Pass "GlazeWM config existe"
 } else {
     Skip "GlazeWM config nao encontrada em $glazeFile"
+}
+
+Write-Host ""
+Write-Host "== Spark / Hadoop Windows ==" -ForegroundColor Cyan
+if ($SkipSparkTools) {
+    Skip "validacao de Spark/Hadoop Windows pulada por parametro"
+} else {
+    $hadoopHome = [Environment]::GetEnvironmentVariable("HADOOP_HOME", "Machine")
+    if ($hadoopHome -eq "C:\apps\hadoop") {
+        Pass "HADOOP_HOME do sistema configurado: $hadoopHome"
+    } else {
+        Fail "HADOOP_HOME do sistema fora do esperado: $hadoopHome"
+    }
+
+    $winutils = "C:\apps\hadoop\bin\winutils.exe"
+    $hadoopDll = "C:\apps\hadoop\bin\hadoop.dll"
+    if (Test-Path $winutils) {
+        Pass "winutils.exe encontrado"
+    } else {
+        Fail "winutils.exe nao encontrado em $winutils"
+    }
+
+    if (Test-Path $hadoopDll) {
+        Pass "hadoop.dll encontrado"
+    } else {
+        Fail "hadoop.dll nao encontrado em $hadoopDll"
+    }
+
+    $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    if ($machinePath -match [regex]::Escape("%HADOOP_HOME%\bin")) {
+        Pass "PATH do sistema contem %HADOOP_HOME%\bin"
+    } else {
+        Fail "PATH do sistema nao contem %HADOOP_HOME%\bin"
+    }
 }
 
 Write-Host ""

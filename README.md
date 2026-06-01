@@ -42,6 +42,12 @@ Validacao depois de rodar o setup do WSL, dentro do Ubuntu:
 
 Esse teste tambem confere se o `HOME`, `~/dev`, `~/dev/_infra` e os binarios principais estao no filesystem Linux, sem cair em `/mnt/c`.
 
+Para exigir Spark no validador WSL:
+
+```bash
+REQUIRE_SPARK=true ./tests/validate-wsl.sh
+```
+
 Para tambem subir os bancos locais e validar o Docker Compose da infra:
 
 ```bash
@@ -70,7 +76,7 @@ O script `install.sh` prepara:
 - TypeScript, ts-node, tsx, ESLint, Prettier, Vite, live-server, htmlhint e stylelint
 - SDKMAN
 - Java 11 e 17
-- Apache Spark opcional, usando Java 11 do SDKMAN
+- Apache Spark opcional via SDKMAN, usando Java 11 do SDKMAN
 - Python 3, pip, venv, pipx e Poetry
 - Go
 - infraestrutura local de bancos via Docker Compose
@@ -145,6 +151,7 @@ O script faz, em ordem geral:
 - verifica se o `winget` esta disponivel
 - instala apps base e ferramentas de desenvolvimento pelo `winget`
 - aplica um debloat conservador do Windows 11
+- configura `C:\apps\hadoop\bin` com `winutils.exe` e `hadoop.dll` para projetos Spark/Hadoop no Windows
 - configura Git basico no Windows
 - cria arquivos de configuracao em `%USERPROFILE%\dev-setup\windows`
 - instala e inicia os keybinds do AutoHotkey
@@ -179,6 +186,8 @@ Parametros principais:
 - `-InstallGamingApps $false`: pula Steam, Discord, Stremio, VLC e runtimes de jogos
 - `-InstallDevGuiApps $false`: pula apps graficos de desenvolvimento
 - `-InstallWindowManager $false`: pula GlazeWM
+- `-InstallSparkTools $true`: instala Spark no WSL via SDKMAN e configura Hadoop winutils no Windows
+- `-InstallSparkTools $false`: pula Spark e winutils
 - `-ConfigureWsl $true`: habilita e configura o WSL sem perguntar
 - `-ConfigureWsl $false`: nao habilita nem configura WSL
 - `-RemoveOneDrive $true`: remove OneDrive
@@ -202,6 +211,32 @@ Depois do reboot, rode o script novamente como Administrador ou deixe a retomada
 %USERPROFILE%\dev-setup\windows\ahk\jal-hotkeys.ahk
 %USERPROFILE%\.glzr\glazewm\config.yaml
 %USERPROFILE%\dev-setup-logs\setup-windows-*.log
+C:\apps\hadoop\bin\winutils.exe
+C:\apps\hadoop\bin\hadoop.dll
+```
+
+## Spark para ETL
+
+O setup segue a ideia do tutorial manual, mas divide as responsabilidades:
+
+- no WSL, instala o Apache Spark `3.5.1` pelo SDKMAN quando `INSTALL_SPARK_SELECTED=true` ou `-InstallSparkTools $true`
+- no WSL, fixa o Spark para usar Java 11 do SDKMAN sem trocar o Java padrao do terminal, que continua no Java 17
+- no Windows, cria `C:\apps\hadoop\bin`, baixa `winutils.exe` e `hadoop.dll` da versao Hadoop `3.0.0` e define `HADOOP_HOME=C:\apps\hadoop`
+- no Windows, adiciona `%HADOOP_HOME%\bin` ao `PATH` do sistema
+
+Para testar no WSL depois de abrir um terminal novo:
+
+```bash
+spark-shell --version
+spark-submit --version
+```
+
+Variaveis importantes para projetos de ETL:
+
+```text
+SPARK_HOME=$HOME/.sdkman/candidates/spark/current
+HADOOP_HOME=C:\apps\hadoop
+PYSPARK_PYTHON=python3
 ```
 
 ## Keybinds personalizados

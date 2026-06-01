@@ -3,6 +3,7 @@
 set -euo pipefail
 
 WITH_DBS="${WITH_DBS:-false}"
+REQUIRE_SPARK="${REQUIRE_SPARK:-false}"
 DEV_DIR="${DEV_DIR:-$HOME/dev}"
 INFRA_DIR="${INFRA_DIR:-$DEV_DIR/_infra}"
 
@@ -240,6 +241,35 @@ if [ -n "${JAVA_HOME:-}" ]; then
   check_not_windows_path "JAVA_HOME" "$JAVA_HOME"
 else
   warn_skip "JAVA_HOME nao definido nesta sessao"
+fi
+
+printf '\n== Spark ==\n'
+if [ -z "${SPARK_HOME:-}" ] && [ -d "$HOME/.sdkman/candidates/spark/current" ]; then
+  export SPARK_HOME="$HOME/.sdkman/candidates/spark/current"
+fi
+
+if command -v spark-shell >/dev/null 2>&1; then
+  check_command spark-shell "spark-shell"
+  check_command spark-submit "spark-submit"
+  check_command_not_windows_path spark-shell "spark-shell"
+  check_runs "spark-shell responde" spark-shell --version
+
+  if sdk current spark >/tmp/dev-setup-sdk-spark.out 2>&1; then
+    ok "sdk current spark responde"
+  else
+    bad "sdk current spark nao respondeu"
+    sed 's/^/  /' /tmp/dev-setup-sdk-spark.out >&2
+  fi
+
+  if [ -n "${SPARK_HOME:-}" ]; then
+    check_not_windows_path "SPARK_HOME" "$SPARK_HOME"
+  else
+    bad "SPARK_HOME nao definido"
+  fi
+elif [ "$REQUIRE_SPARK" = "true" ]; then
+  bad "Spark requerido, mas spark-shell nao foi encontrado"
+else
+  warn_skip "Spark nao instalado; use REQUIRE_SPARK=true para exigir ou INSTALL_SPARK_SELECTED=true no setup"
 fi
 
 printf '\n== Python ==\n'
