@@ -402,6 +402,8 @@ Variaveis uteis:
 - `CONFIGURE_WSL=false`: nao mexe no `/etc/wsl.conf`
 - `FORCE_GO_INSTALL=true`: forca reinstalacao do Go
 - `INSTALL_SPARK_SELECTED=false`: pula a instalacao do Spark
+- `SPARK_URL=https://mirror/spark-3.5.1-bin-hadoop3.tgz`: usa um mirror especifico do Spark antes dos mirrors padrao
+- `SPARK_EXTRA_URLS="https://mirror1/file.tgz https://mirror2/file.tgz"`: testa mirrors extras antes dos mirrors padrao
 
 ## 4. Depois da instalacao
 
@@ -709,6 +711,19 @@ Instalar Apache Spark opcionalmente:
 
 ```bash
 INSTALL_SPARK_SELECTED=true ./install.sh
+```
+
+Se o download do Spark estiver lento ou caindo, force um mirror especifico:
+
+```bash
+SPARK_URL="https://apache.osuosl.org/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz" ./install.sh
+```
+
+Para medir a velocidade de um mirror antes de reinstalar:
+
+```bash
+curl -L -o /dev/null -w "speed=%{speed_download} bytes/s time=%{time_total}s\n" \
+  https://dlcdn.apache.org/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz
 ```
 
 O Spark fica configurado para usar Java 11 em `conf/spark-env.sh`, sem mudar o Java padrao do terminal.

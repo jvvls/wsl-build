@@ -15,6 +15,8 @@ set -euo pipefail
 #   curl -fsSL ... | CONFIGURE_WSL=false bash
 #   curl -fsSL ... | FORCE_GO_INSTALL=true bash
 #   curl -fsSL ... | INSTALL_SPARK_SELECTED=false bash
+#   curl -fsSL ... | SPARK_URL=https://mirror/spark-3.5.1-bin-hadoop3.tgz bash
+#   curl -fsSL ... | SPARK_EXTRA_URLS="https://mirror1/file.tgz https://mirror2/file.tgz" bash
 #
 # Philosophy:
 #   - WSL: código, runtimes, Docker, bancos, terminal.
@@ -172,6 +174,40 @@ remove_windows_path_entries() {
   IFS="$old_ifs"
 
   export PATH="$clean_path"
+}
+
+download_with_retries() {
+  local output_file="$1"
+  shift
+
+  local url
+  local attempt
+
+  for url in "$@"; do
+    for attempt in 1 2 3 4 5; do
+      log "Baixando $(basename "$output_file") (tentativa $attempt): $url"
+
+      if curl -fL --retry 5 --retry-delay 5 --connect-timeout 30 -C - "$url" -o "$output_file"; then
+        return
+      fi
+
+      warn "Download falhou. Vou tentar novamente em alguns segundos."
+      sleep 5
+    done
+  done
+
+  error "Nao consegui baixar $(basename "$output_file") depois de varias tentativas."
+}
+
+python_externally_managed() {
+  python3 - <<'PY'
+import os
+import sys
+import sysconfig
+
+marker = os.path.join(sysconfig.get_path("stdlib"), "EXTERNALLY-MANAGED")
+sys.exit(0 if os.path.exists(marker) else 1)
+PY
 }
 
 is_wsl() {
@@ -447,11 +483,17 @@ install_apache_spark() {
 
   local spark_version="${SPARK_VERSION:-3.5.1}"
   local spark_archive_name="spark-${spark_version}-bin-hadoop3"
-  local spark_url="${SPARK_URL:-https://archive.apache.org/dist/spark/spark-${spark_version}/${spark_archive_name}.tgz}"
+  local spark_archive_file="${spark_archive_name}.tgz"
+  local spark_url="${SPARK_URL:-}"
+  local spark_extra_urls="${SPARK_EXTRA_URLS:-}"
   local apps_dir="${APPS_DIR:-$HOME/apps}"
   local spark_install_dir="${SPARK_INSTALL_DIR:-$apps_dir/spark}"
+  local download_dir="${DOWNLOAD_DIR:-$HOME/.cache/dev-setup}"
+  local spark_archive_path="$download_dir/$spark_archive_file"
   local tmp_dir
   local spark_block
+  local extra_url
+  local spark_urls=()
 
   if [ -z "${JAVA_11_HOME:-}" ]; then
     JAVA_11_HOME="$(java_home_for_major 11)"
@@ -463,12 +505,31 @@ install_apache_spark() {
 
   log "Instalando Apache Spark ${spark_version} em $spark_install_dir..."
 
-  mkdir -p "$apps_dir"
+  mkdir -p "$apps_dir" "$download_dir"
 
   if [ ! -x "$spark_install_dir/bin/spark-shell" ]; then
+    if [ -n "$spark_url" ]; then
+      spark_urls+=("$spark_url")
+    fi
+
+    if [ -n "$spark_extra_urls" ]; then
+      for extra_url in $spark_extra_urls; do
+        spark_urls+=("$extra_url")
+      done
+    fi
+
+    spark_urls+=(
+      "https://dlcdn.apache.org/spark/spark-${spark_version}/${spark_archive_file}"
+      "https://apache.osuosl.org/spark/spark-${spark_version}/${spark_archive_file}"
+      "https://mirror.its.dal.ca/apache/spark/spark-${spark_version}/${spark_archive_file}"
+      "https://downloads.apache.org/spark/spark-${spark_version}/${spark_archive_file}"
+      "https://archive.apache.org/dist/spark/spark-${spark_version}/${spark_archive_file}"
+    )
+
+    download_with_retries "$spark_archive_path" "${spark_urls[@]}"
+
     tmp_dir="$(mktemp -d)"
-    curl -fL "$spark_url" -o "$tmp_dir/spark.tgz"
-    tar -xzf "$tmp_dir/spark.tgz" -C "$tmp_dir"
+    tar -xzf "$spark_archive_path" -C "$tmp_dir"
     rm -rf "$spark_install_dir"
     mv "$tmp_dir/$spark_archive_name" "$spark_install_dir"
     rm -rf "$tmp_dir"
@@ -515,8 +576,12 @@ install_python_tools() {
 
   export PATH="$HOME/.local/bin:$PATH"
 
-  python3 -m pip install --user --upgrade pip setuptools wheel || \
-    warn "Nao consegui atualizar pip/setuptools/wheel via pip --user; seguindo com pipx."
+  if python_externally_managed; then
+    warn "Python do sistema usa PEP 668; pulando upgrade de pip --user e seguindo com pipx."
+  else
+    python3 -m pip install --user --upgrade pip setuptools wheel || \
+      warn "Nao consegui atualizar pip/setuptools/wheel via pip --user; seguindo com pipx."
+  fi
 
   pipx ensurepath || true
 
