@@ -14,7 +14,7 @@ set -euo pipefail
 #   curl -fsSL ... | RUN_APT_UPGRADE=true bash
 #   curl -fsSL ... | CONFIGURE_WSL=false bash
 #   curl -fsSL ... | FORCE_GO_INSTALL=true bash
-#   curl -fsSL ... | INSTALL_SPARK_SELECTED=true bash
+#   curl -fsSL ... | INSTALL_SPARK_SELECTED=false bash
 #
 # Philosophy:
 #   - WSL: código, runtimes, Docker, bancos, terminal.
@@ -25,7 +25,7 @@ set -euo pipefail
 RUN_APT_UPGRADE="${RUN_APT_UPGRADE:-false}"
 CONFIGURE_WSL="${CONFIGURE_WSL:-true}"
 FORCE_GO_INSTALL="${FORCE_GO_INSTALL:-false}"
-INSTALL_SPARK_SELECTED="${INSTALL_SPARK_SELECTED:-false}"
+INSTALL_SPARK_SELECTED="${INSTALL_SPARK_SELECTED:-true}"
 
 DEV_DIR="${DEV_DIR:-$HOME/dev}"
 INFRA_DIR="$DEV_DIR/_infra"
@@ -513,7 +513,10 @@ export PYSPARK_PYTHON=python3"
 install_python_tools() {
   log "Configurando Python 3, venv, pip e pipx..."
 
-  python3 -m pip install --user --upgrade pip setuptools wheel
+  export PATH="$HOME/.local/bin:$PATH"
+
+  python3 -m pip install --user --upgrade pip setuptools wheel || \
+    warn "Nao consegui atualizar pip/setuptools/wheel via pip --user; seguindo com pipx."
 
   pipx ensurepath || true
 
@@ -587,6 +590,9 @@ PY
   fi
 
   mkdir -p "$HOME/go/bin"
+  export GOPATH="$HOME/go"
+  prepend_path_once "$GOPATH/bin"
+  prepend_path_once "/usr/local/go/bin"
 
   local go_block
   go_block='export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"

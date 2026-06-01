@@ -401,6 +401,7 @@ Variaveis uteis:
 - `RUN_APT_UPGRADE=true`: roda `apt upgrade`
 - `CONFIGURE_WSL=false`: nao mexe no `/etc/wsl.conf`
 - `FORCE_GO_INSTALL=true`: forca reinstalacao do Go
+- `INSTALL_SPARK_SELECTED=false`: pula a instalacao do Spark
 
 ## 4. Depois da instalacao
 

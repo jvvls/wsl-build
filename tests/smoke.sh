@@ -68,12 +68,14 @@ fi
 
 assert_file_contains "$INSTALL_SH" 'local wsl_default_user=""' "install.sh preserva usuario default do WSL"
 assert_file_contains "$INSTALL_SH" '[user]\ndefault=%s\n' "install.sh reescreve secao [user] quando existente"
+assert_file_contains "$INSTALL_SH" 'INSTALL_SPARK_SELECTED="${INSTALL_SPARK_SELECTED:-true}"' "install.sh instala Spark por padrao"
 assert_file_contains "$INSTALL_SH" 'openjdk-11-jdk openjdk-17-jdk' "install.sh instala JDKs 11 e 17 via APT"
 assert_file_contains "$INSTALL_SH" 'sudo update-alternatives --set java "$JAVA_17_HOME/bin/java"' "install.sh define Java 17 como default"
 assert_file_contains "$INSTALL_SH" 'export JAVA_11_HOME=' "install.sh exporta JAVA_11_HOME"
 assert_file_contains "$INSTALL_SH" 'export JAVA_17_HOME=' "install.sh exporta JAVA_17_HOME"
 assert_file_contains "$INSTALL_SH" 'archive.apache.org/dist/spark' "install.sh baixa Spark via tarball Apache"
 assert_file_contains "$INSTALL_SH" 'export JAVA_HOME="$JAVA_11_HOME"' "install.sh fixa Spark para usar Java 11"
+assert_file_contains "$INSTALL_SH" 'warn "Nao consegui atualizar pip/setuptools/wheel via pip --user; seguindo com pipx."' "install.sh nao para quando pip --user falha"
 
 assert_file_contains "$WINDOWS_PS1" 'function Test-NvidiaGpu' "Windows tem funcao de deteccao NVIDIA"
 assert_file_contains "$WINDOWS_PS1" 'Win32_VideoController' "Deteccao NVIDIA consulta adaptadores de video"
