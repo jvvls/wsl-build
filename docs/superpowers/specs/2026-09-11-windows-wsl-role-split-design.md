@@ -120,16 +120,14 @@ exceto a duplicidade de debloat descrita abaixo):
 
 Mudança mínima sobre o que já existe:
 
-- O Java padrão do terminal passa de 17 para 11 (`JAVA_DEFAULT` ou variável
-  equivalente no script). O Spark, que já usa Java 11 fixo via
-  `spark-env.sh`, não muda — mas a nota do README de "Java 17 fica como
-  padrão" precisa ser atualizada para "Java 11".
-  - Decisão a confirmar na implementação: manter Java 17 instalado lado a
-    lado (só não como default) ou remover a instalação do 17. Como o WSL
-    agora é dedicado ao DataViva, a spec assume que só Java 11 é necessário
-    como padrão, mas o 17 pode continuar disponível side-by-side sem custo
-    relevante — a decisão final fica para quem implementa, guiada por
-    simplicidade (menos pacotes = menos superfície para validar).
+- O Java 17 deixa de ser instalado. O WSL passa a instalar só Java 11 (o
+  Spark, que já usa Java 11 fixo via `spark-env.sh`, não muda — o
+  `JAVA_HOME`/default do terminal passa a apontar pro mesmo Java 11). Como o
+  WSL agora serve exclusivamente o DataViva, não há mais motivo para manter
+  o 17 lado a lado — menos pacotes, menos superfície para validar.
+  - A nota do README de "Java 17 fica como padrão" é atualizada para
+    refletir Java 11 como único Java instalado, e as referências a
+    `JAVA_17_HOME` são removidas (fica só `JAVA_HOME`, apontando pro 11).
 - Resto da stack (Node, Python, Go, Docker, bancos locais) continua igual —
   réplica quase completa do ambiente atual, como decidido no brainstorming.
 - README e comentários do próprio script deixam explícito que esse WSL é
@@ -242,5 +240,5 @@ máquina deve acontecer.
   quebra silenciosa, mas significa que atualizações de segurança/compat do
   script upstream não chegam automaticamente — trade-off aceito em troca de
   previsibilidade.
-- **Java 17 no WSL**: decisão de manter ou remover o Java 17 lado a lado no
-  WSL fica para a implementação (ver nota no componente 2).
+- **Java 17 no WSL**: removido. O WSL serve só o DataViva, então só o Java
+  11 é instalado (ver componente 2).
