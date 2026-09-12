@@ -128,6 +128,16 @@ assert_file_contains "$WINDOWS_PS1" 'function Configure-OhMyPosh' "Windows tem f
 assert_file_contains "$WINDOWS_PS1" 'JanDeDobbeleer.OhMyPosh' "Windows instala Oh My Posh via winget"
 assert_file_contains "$WINDOWS_PS1" 'oh-my-posh init pwsh' "Windows inicializa Oh My Posh no profile do PowerShell"
 
+assert_file_not_contains "$WINDOWS_PS1" 'TurnOffWindowsCopilot' "Apply-ManualSafeDebloat nao duplica desativacao do Copilot"
+assert_file_not_contains "$WINDOWS_PS1" 'BingSearchEnabled' "Apply-ManualSafeDebloat nao duplica desativacao do Bing"
+assert_file_not_contains "$WINDOWS_PS1" 'SubscribedContent-338388Enabled' "Apply-ManualSafeDebloat nao duplica bloqueio de sugestoes"
+assert_file_not_contains "$WINDOWS_PS1" 'MouseThreshold1' "Apply-ManualSafeDebloat nao duplica aceleracao do mouse"
+assert_file_not_contains "$WINDOWS_PS1" 'TaskbarDa' "Apply-ManualSafeDebloat nao duplica ajustes de taskbar"
+assert_file_not_contains "$WINDOWS_PS1" 'HiberbootEnabled' "Apply-ManualSafeDebloat nao duplica Fast Startup"
+assert_file_contains "$WINDOWS_PS1" 'DisableWindowsConsumerFeatures' "Apply-ManualSafeDebloat mantem DisableWindowsConsumerFeatures"
+assert_file_contains "$WINDOWS_PS1" 'raw.githubusercontent.com/Raphire/Win11Debloat' "Windows usa URL pinada do Win11Debloat"
+assert_file_not_contains "$WINDOWS_PS1" 'debloat.raphi.re' "Windows nao usa mais o redirect debloat.raphi.re"
+
 assert_file_contains "$README" '-InstallNvidiaTools auto' "README documenta modo NVIDIA automatico"
 assert_file_contains "$README" '-InstallSparkTools $true' "README documenta instalacao de Spark"
 assert_file_contains "$README" 'SPARK_URL=' "README documenta override de mirror Spark"
