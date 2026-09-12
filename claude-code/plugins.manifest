@@ -1,0 +1,9 @@
+# marketplaces: id	github-url
+marketplace	claude-plugins-official	https://github.com/anthropics/claude-plugins-official
+marketplace	context-mode	https://github.com/mksglu/context-mode
+marketplace	thedotmack	https://github.com/thedotmack/claude-mem
+# plugins: plugin-id@marketplace-id (instalados com escopo user)
+plugin	skill-creator@claude-plugins-official
+plugin	superpowers@claude-plugins-official
+plugin	context-mode@context-mode
+plugin	claude-mem@thedotmack

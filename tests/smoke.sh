@@ -122,4 +122,20 @@ assert_file_contains "$VALIDATE_WINDOWS_PS1" 'HOME do WSL esta no filesystem Lin
 assert_file_contains "$VALIDATE_WINDOWS_PS1" 'Spark encontrado no WSL' "validador Windows confere Spark no WSL"
 assert_file_contains "$VALIDATE_WINDOWS_PS1" 'HADOOP_HOME do sistema configurado' "validador Windows confere HADOOP_HOME"
 
+CLAUDE_CODE_DIR="$ROOT_DIR/claude-code"
+
+[ -f "$CLAUDE_CODE_DIR/CLAUDE.md" ] && ok "claude-code/CLAUDE.md existe" || fail "claude-code/CLAUDE.md nao encontrado"
+
+expected_hooks="block-git-push.js claude-stop-notify.sh context-mode-cache-heal.mjs gsd-check-update.js gsd-check-update-worker.js gsd-context-monitor.js gsd-phase-boundary.sh gsd-prompt-guard.js gsd-read-guard.js gsd-read-injection-scanner.js gsd-session-state.sh gsd-statusline.js gsd-update-banner.js gsd-validate-commit.sh gsd-workflow-guard.js pre-commit.js"
+for hook in $expected_hooks; do
+  if [ -f "$CLAUDE_CODE_DIR/hooks/$hook" ]; then
+    ok "claude-code/hooks/$hook existe"
+  else
+    fail "claude-code/hooks/$hook nao encontrado"
+  fi
+done
+
+assert_file_contains "$CLAUDE_CODE_DIR/plugins.manifest" "marketplace	claude-plugins-official" "plugins.manifest lista marketplace claude-plugins-official"
+assert_file_contains "$CLAUDE_CODE_DIR/plugins.manifest" "plugin	superpowers@claude-plugins-official" "plugins.manifest lista plugin superpowers"
+
 printf '\nSmoke tests passaram: %s ok, %s skip\n' "$passed" "$skipped"
