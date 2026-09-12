@@ -99,6 +99,7 @@ assert_file_contains "$INSTALL_SH" 'python_externally_managed' "install.sh detec
 assert_file_contains "$INSTALL_SH" 'pulando upgrade de pip --user' "install.sh evita erro PEP 668 do pip --user"
 assert_file_contains "$INSTALL_SH" 'apply_claude_code_profile()' "install.sh define apply_claude_code_profile"
 assert_file_contains "$INSTALL_SH" 'claude-code/apply-profile.sh' "install.sh chama o applier do Claude Code"
+assert_file_contains "$INSTALL_SH" 'git clone --depth 1' "install.sh clona o repo como fallback quando rodado via curl|bash"
 
 assert_file_contains "$WINDOWS_PS1" 'function Test-NvidiaGpu' "Windows tem funcao de deteccao NVIDIA"
 assert_file_contains "$WINDOWS_PS1" 'Win32_VideoController' "Deteccao NVIDIA consulta adaptadores de video"
@@ -224,5 +225,6 @@ assert_file_contains "$CLAUDE_CODE_APPLY_PS1" 'claude install stable' "apply-pro
 
 assert_file_contains "$WINDOWS_PS1" 'Aplicar perfil Claude Code' "Windows chama o applier do Claude Code"
 assert_file_contains "$WINDOWS_PS1" 'claude-code\apply-profile.ps1' "Windows aponta para claude-code/apply-profile.ps1"
+assert_file_contains "$WINDOWS_PS1" 'git clone --depth 1' "windows aciona clone do repo como fallback quando rodado via irm|iex"
 
 printf '\nSmoke tests passaram: %s ok, %s skip\n' "$passed" "$skipped"

@@ -955,10 +955,18 @@ apply_claude_code_profile() {
   local script_dir
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+  if [ ! -x "$script_dir/claude-code/apply-profile.sh" ]; then
+    local tmp_repo
+    tmp_repo="$(mktemp -d)"
+    if command -v git >/dev/null 2>&1 && git clone --depth 1 "https://github.com/jvvls/wsl-build.git" "$tmp_repo/repo" >/dev/null 2>&1; then
+      script_dir="$tmp_repo/repo"
+    fi
+  fi
+
   if [ -x "$script_dir/claude-code/apply-profile.sh" ]; then
     "$script_dir/claude-code/apply-profile.sh" || warn "Perfil do Claude Code falhou ao aplicar - veja o log acima."
   else
-    warn "claude-code/apply-profile.sh nao encontrado ou nao executavel - pulando perfil do Claude Code."
+    warn "claude-code/apply-profile.sh nao encontrado (nem localmente, nem via clone) - pulando perfil do Claude Code."
   fi
 }
 

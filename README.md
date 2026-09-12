@@ -58,8 +58,8 @@ WITH_DBS=true ./tests/validate-wsl.sh
 
 A ideia deste ambiente e separar bem os papeis:
 
-- Windows: VS Code, DBeaver, MongoDB Compass, navegador e apps graficos
-- WSL/Ubuntu: codigo, Git, linguagens, dependencias, Docker e banco local
+- Windows: ambiente de desenvolvimento geral — Java 21, Node.js, Python, Go, apps graficos (VS Code, DBeaver, MongoDB Compass, navegador) e Oh My Posh
+- WSL/Ubuntu: ambiente isolado e dedicado especificamente ao projeto DataViva, com Java 11
 
 Isso evita mistura de ferramentas Windows com ferramentas Linux e deixa o fluxo mais previsivel.
 
@@ -101,6 +101,9 @@ O setup automatico do Windows instala e configura:
 - TrafficMonitor
 - HWiNFO
 - GlazeWM
+- Oh My Posh
+- Java 21, Node.js, Python e Go (via `-InstallDevRuntimes`)
+- perfil compartilhado do Claude Code (`claude-code/apply-profile.ps1`)
 
 Opcionalmente:
 

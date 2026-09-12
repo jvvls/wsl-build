@@ -1296,11 +1296,28 @@ Configure-AutoHotkey
 Configure-GlazeWM
 
 Invoke-Safely "Aplicar perfil Claude Code" {
-    $claudeCodeApplier = Join-Path $PSScriptRoot "..\claude-code\apply-profile.ps1"
-    if (Test-Path $claudeCodeApplier) {
+    $claudeCodeApplier = if ($PSScriptRoot) { Join-Path $PSScriptRoot "..\claude-code\apply-profile.ps1" } else { $null }
+
+    if (-not $claudeCodeApplier -or -not (Test-Path $claudeCodeApplier)) {
+        $gitCmd = Get-Command git -ErrorAction SilentlyContinue
+        if ($gitCmd) {
+            $tempRepo = Join-Path $env:TEMP ("wsl-build-" + [Guid]::NewGuid().ToString("N"))
+            try {
+                git clone --depth 1 "https://github.com/jvvls/wsl-build.git" $tempRepo 2>&1 | Out-Null
+                $candidateApplier = Join-Path $tempRepo "claude-code\apply-profile.ps1"
+                if (Test-Path $candidateApplier) {
+                    $claudeCodeApplier = $candidateApplier
+                }
+            } catch {
+                Write-Warn "Falha ao clonar wsl-build para localizar claude-code/apply-profile.ps1: $($_.Exception.Message)"
+            }
+        }
+    }
+
+    if ($claudeCodeApplier -and (Test-Path $claudeCodeApplier)) {
         & $claudeCodeApplier
     } else {
-        Write-Warn "claude-code/apply-profile.ps1 nao encontrado em $claudeCodeApplier — pulando."
+        Write-Warn "claude-code/apply-profile.ps1 nao encontrado (nem localmente, nem via clone) — pulando."
     }
 }
 
