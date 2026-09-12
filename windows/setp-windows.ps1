@@ -11,6 +11,8 @@ param(
     [bool]$InstallGamingApps = $true,
     [bool]$InstallDevGuiApps = $true,
     [bool]$InstallDevRuntimes = $true,
+    [bool]$InstallOhMyPosh = $true,
+    [string]$OhMyPoshTheme = "jandedobbeleer",
     [bool]$InstallWindowManager = $true,
     [bool]$InstallSparkTools = $true,
     [object]$ConfigureWsl = $null,
@@ -436,6 +438,56 @@ function Install-WingetPackage {
     return $false
 }
 
+function Set-ProfileBlock {
+    param(
+        [string]$ProfilePath,
+        [string]$Marker,
+        [string]$Content
+    )
+
+    $profileDir = Split-Path -Parent $ProfilePath
+    if (-not (Test-Path $profileDir)) {
+        New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+    }
+    if (-not (Test-Path $ProfilePath)) {
+        New-Item -ItemType File -Force -Path $ProfilePath | Out-Null
+    }
+
+    $existing = Get-Content -Path $ProfilePath -Raw -ErrorAction SilentlyContinue
+    if ($null -eq $existing) { $existing = "" }
+
+    $startMarker = "# >>> $Marker"
+    $endMarker = "# <<< $Marker"
+
+    if ($existing -match [regex]::Escape($startMarker)) {
+        $pattern = "(?s)" + [regex]::Escape($startMarker) + ".*?" + [regex]::Escape($endMarker)
+        $replacement = "$startMarker`n$Content`n$endMarker"
+        $updated = [regex]::Replace($existing, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $replacement })
+        Set-Content -Path $ProfilePath -Value $updated -Encoding UTF8 -NoNewline
+    } else {
+        Add-Content -Path $ProfilePath -Value "`n$startMarker`n$Content`n$endMarker`n" -Encoding UTF8
+    }
+}
+
+function Configure-OhMyPosh {
+    if (-not $InstallOhMyPosh) {
+        Write-Warn "Oh My Posh desativado por parametro."
+        return
+    }
+
+    Write-Section "Configurando Oh My Posh"
+
+    $ohMyPoshLine = "oh-my-posh init pwsh --config `"`$env:POSH_THEMES_PATH\$OhMyPoshTheme.omp.json`" | Invoke-Expression"
+
+    $pwshProfile = Join-Path $env:USERPROFILE "Documents\PowerShell\Microsoft.PowerShell_profile.ps1"
+    $winPsProfile = Join-Path $env:USERPROFILE "Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
+
+    Set-ProfileBlock -ProfilePath $pwshProfile -Marker "JAL DEV SETUP - OH MY POSH" -Content $ohMyPoshLine
+    Set-ProfileBlock -ProfilePath $winPsProfile -Marker "JAL DEV SETUP - OH MY POSH" -Content $ohMyPoshLine
+
+    Write-Ok "Oh My Posh configurado com tema '$OhMyPoshTheme' em $pwshProfile e $winPsProfile"
+}
+
 function Create-RestorePointSafe {
     Write-Section "Criando ponto de restauração"
 
@@ -484,6 +536,12 @@ function Install-Packages {
             @{ Name = "Go"; Ids = @("GoLang.Go"); Silent = $true },
             @{ Name = "Python 3.12"; Ids = @("Python.Python.3.12"); Silent = $true },
             @{ Name = "Temurin JDK 21"; Ids = @("EclipseAdoptium.Temurin.21.JDK"); Silent = $true }
+        )
+    }
+
+    if ($InstallOhMyPosh) {
+        $packages += @(
+            @{ Name = "Oh My Posh"; Ids = @("JanDeDobbeleer.OhMyPosh"); Silent = $true }
         )
     }
 
@@ -1241,6 +1299,7 @@ Install-Packages
 Install-SparkWinutils
 Apply-ManualSafeDebloat
 Apply-Win11DebloatSafeFlags
+Configure-OhMyPosh
 Configure-Git
 Clone-Dotfiles
 Configure-AutoHotkey

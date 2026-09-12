@@ -121,6 +121,13 @@ assert_file_contains "$WINDOWS_PS1" 'Temurin.21.JDK' "Windows instala Temurin JD
 assert_file_not_contains "$WINDOWS_PS1" 'Temurin.11.JDK' "Windows nao instala mais Temurin JDK 11"
 assert_file_not_contains "$WINDOWS_PS1" 'Temurin.17.JDK' "Windows nao instala mais Temurin JDK 17"
 
+assert_file_contains "$WINDOWS_PS1" '[bool]$InstallOhMyPosh = $true' "Windows tem parametro InstallOhMyPosh"
+assert_file_contains "$WINDOWS_PS1" '[string]$OhMyPoshTheme = "jandedobbeleer"' "Windows tem parametro OhMyPoshTheme com default"
+assert_file_contains "$WINDOWS_PS1" 'function Set-ProfileBlock' "Windows tem funcao idempotente para editar profile do PowerShell"
+assert_file_contains "$WINDOWS_PS1" 'function Configure-OhMyPosh' "Windows tem funcao Configure-OhMyPosh"
+assert_file_contains "$WINDOWS_PS1" 'JanDeDobbeleer.OhMyPosh' "Windows instala Oh My Posh via winget"
+assert_file_contains "$WINDOWS_PS1" 'oh-my-posh init pwsh' "Windows inicializa Oh My Posh no profile do PowerShell"
+
 assert_file_contains "$README" '-InstallNvidiaTools auto' "README documenta modo NVIDIA automatico"
 assert_file_contains "$README" '-InstallSparkTools $true' "README documenta instalacao de Spark"
 assert_file_contains "$README" 'SPARK_URL=' "README documenta override de mirror Spark"
@@ -128,6 +135,7 @@ assert_file_contains "$README" 'SPARK_EXTRA_URLS=' "README documenta mirrors ext
 assert_file_contains "$README" 'C:\apps\spark\bin\spark-shell.cmd' "README documenta Spark no Windows"
 assert_file_contains "$README" 'C:\apps\hadoop\bin\winutils.exe' "README documenta winutils no Windows"
 assert_file_contains "$README" '-InstallDevRuntimes $false' "README documenta parametro InstallDevRuntimes"
+assert_file_contains "$README" '-InstallOhMyPosh $false' "README documenta parametro InstallOhMyPosh"
 assert_file_contains "$README" 'Sem informar `-ConfigureWsl`, o script pergunta' "README documenta prompt padrao do WSL"
 assert_file_contains "$README" '- `-ConfigureWsl $true`: habilita e configura o WSL sem perguntar' "README documenta forcar WSL sem prompt"
 assert_file_contains "$README" './tests/validate-wsl.sh' "README documenta validador WSL"
