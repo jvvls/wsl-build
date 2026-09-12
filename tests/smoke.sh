@@ -97,6 +97,8 @@ assert_file_contains "$INSTALL_SH" 'curl -fL --retry 5' "install.sh usa retry no
 assert_file_contains "$INSTALL_SH" 'export JAVA_HOME="$JAVA_11_HOME"' "install.sh fixa Spark para usar Java 11"
 assert_file_contains "$INSTALL_SH" 'python_externally_managed' "install.sh detecta Python gerenciado por PEP 668"
 assert_file_contains "$INSTALL_SH" 'pulando upgrade de pip --user' "install.sh evita erro PEP 668 do pip --user"
+assert_file_contains "$INSTALL_SH" 'apply_claude_code_profile()' "install.sh define apply_claude_code_profile"
+assert_file_contains "$INSTALL_SH" 'claude-code/apply-profile.sh' "install.sh chama o applier do Claude Code"
 
 assert_file_contains "$WINDOWS_PS1" 'function Test-NvidiaGpu' "Windows tem funcao de deteccao NVIDIA"
 assert_file_contains "$WINDOWS_PS1" 'Win32_VideoController' "Deteccao NVIDIA consulta adaptadores de video"

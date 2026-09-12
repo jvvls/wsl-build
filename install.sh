@@ -949,6 +949,19 @@ alias mongosh-dev="docker exec -it dev-mongo mongosh -u root -p root --authentic
   append_shell_block "$HOME/.bashrc" "WSL DEV ENV - ALIASES" "$aliases_block"
 }
 
+apply_claude_code_profile() {
+  log "Aplicando perfil compartilhado do Claude Code..."
+
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  if [ -x "$script_dir/claude-code/apply-profile.sh" ]; then
+    "$script_dir/claude-code/apply-profile.sh" || warn "Perfil do Claude Code falhou ao aplicar - veja o log acima."
+  else
+    warn "claude-code/apply-profile.sh nao encontrado ou nao executavel - pulando perfil do Claude Code."
+  fi
+}
+
 final_message() {
   log "Setup finalizado."
 
@@ -1037,6 +1050,7 @@ main() {
   create_windows_helpers
   create_dev_doctor
   create_aliases
+  apply_claude_code_profile
   final_message
 }
 
