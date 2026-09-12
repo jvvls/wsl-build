@@ -361,6 +361,25 @@ else
   bad "aliases da infra nao encontrados nos arquivos de shell"
 fi
 
+printf '\n== Claude Code ==\n'
+check_command claude "Claude Code CLI"
+
+if [ -f "$HOME/.claude/CLAUDE.md" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/../claude-code/CLAUDE.md" ]; then
+  if diff -q "$(dirname "${BASH_SOURCE[0]}")/../claude-code/CLAUDE.md" "$HOME/.claude/CLAUDE.md" >/dev/null 2>&1; then
+    ok "CLAUDE.md em ~/.claude identico ao do repositorio"
+  else
+    bad "CLAUDE.md em ~/.claude diverge do repositorio (rode claude-code/apply-profile.sh de novo)"
+  fi
+else
+  bad "CLAUDE.md nao encontrado em ~/.claude ou no repositorio"
+fi
+
+if [ -d "$HOME/.claude/hooks" ]; then
+  ok "diretorio de hooks existe em ~/.claude/hooks"
+else
+  bad "diretorio de hooks nao encontrado em ~/.claude/hooks"
+fi
+
 printf '\nResultado: %s ok, %s fail, %s skip\n' "$passed" "$failed" "$skipped"
 
 if [ "$failed" -gt 0 ]; then

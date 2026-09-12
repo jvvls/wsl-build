@@ -228,6 +228,32 @@ if (Test-Path $glazeFile) {
 }
 
 Write-Host ""
+Write-Host "== Claude Code ==" -ForegroundColor Cyan
+Test-CommandAvailable claude "Claude Code CLI"
+
+$repoClaudeMd = Join-Path $PSScriptRoot "..\claude-code\CLAUDE.md"
+$installedClaudeMd = Join-Path $env:USERPROFILE ".claude\CLAUDE.md"
+
+if ((Test-Path $repoClaudeMd) -and (Test-Path $installedClaudeMd)) {
+    $repoHash = (Get-FileHash $repoClaudeMd -Algorithm SHA256).Hash
+    $installedHash = (Get-FileHash $installedClaudeMd -Algorithm SHA256).Hash
+    if ($repoHash -eq $installedHash) {
+        Pass "CLAUDE.md em %USERPROFILE%\.claude identico ao do repositorio"
+    } else {
+        Fail "CLAUDE.md em %USERPROFILE%\.claude diverge do repositorio"
+    }
+} else {
+    Fail "CLAUDE.md nao encontrado em %USERPROFILE%\.claude ou no repositorio"
+}
+
+$installedHooksDir = Join-Path $env:USERPROFILE ".claude\hooks"
+if (Test-Path $installedHooksDir) {
+    Pass "diretorio de hooks existe em %USERPROFILE%\.claude\hooks"
+} else {
+    Fail "diretorio de hooks nao encontrado em %USERPROFILE%\.claude\hooks"
+}
+
+Write-Host ""
 Write-Host "== Spark / Hadoop Windows ==" -ForegroundColor Cyan
 if ($SkipSparkTools) {
     Skip "validacao de Spark/Hadoop Windows pulada por parametro"
