@@ -265,6 +265,9 @@ function Register-ResumeAfterReboot {
     $args += "-InstallNvidiaTools `$$InstallNvidiaTools"
     $args += "-ConfigureWsl `$$ConfigureWsl"
     $args += "-InstallSparkTools `$$InstallSparkTools"
+    $args += "-InstallDevRuntimes `$$InstallDevRuntimes"
+    $args += "-InstallOhMyPosh `$$InstallOhMyPosh"
+    $args += "-OhMyPoshTheme `"$OhMyPoshTheme`""
     if ($AutoReboot) { $args += "-AutoReboot `$true" }
 
     $cmd = "powershell.exe " + ($args -join " ")
@@ -459,8 +462,11 @@ function Set-ProfileBlock {
     $startMarker = "# >>> $Marker"
     $endMarker = "# <<< $Marker"
 
-    if ($existing -match [regex]::Escape($startMarker)) {
-        $pattern = "(?s)" + [regex]::Escape($startMarker) + ".*?" + [regex]::Escape($endMarker)
+    $startRx = "(?m)^" + [regex]::Escape($startMarker) + "\s*$"
+    $endRx   = "(?m)^" + [regex]::Escape($endMarker) + "\s*$"
+
+    if ($existing -match $startRx) {
+        $pattern = "(?s)" + $startRx + ".*?" + $endRx
         $replacement = "$startMarker`n$Content`n$endMarker"
         $updated = [regex]::Replace($existing, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $replacement })
         Set-Content -Path $ProfilePath -Value $updated -Encoding UTF8 -NoNewline
@@ -479,8 +485,9 @@ function Configure-OhMyPosh {
 
     $ohMyPoshLine = "oh-my-posh init pwsh --config `"`$env:POSH_THEMES_PATH\$OhMyPoshTheme.omp.json`" | Invoke-Expression"
 
-    $pwshProfile = Join-Path $env:USERPROFILE "Documents\PowerShell\Microsoft.PowerShell_profile.ps1"
-    $winPsProfile = Join-Path $env:USERPROFILE "Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
+    $documentsPath = [Environment]::GetFolderPath('MyDocuments')
+    $pwshProfile = Join-Path $documentsPath "PowerShell\Microsoft.PowerShell_profile.ps1"
+    $winPsProfile = Join-Path $documentsPath "WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
 
     Set-ProfileBlock -ProfilePath $pwshProfile -Marker "JAL DEV SETUP - OH MY POSH" -Content $ohMyPoshLine
     Set-ProfileBlock -ProfilePath $winPsProfile -Marker "JAL DEV SETUP - OH MY POSH" -Content $ohMyPoshLine
@@ -798,11 +805,21 @@ function Apply-Win11DebloatSafeFlags {
         "-DisableBraveBloat"
     )
 
-    Invoke-Safely "Executar Win11Debloat via GitHub (versao pinada)" {
+    Invoke-Safely "Executar Win11Debloat (versao pinada)" {
         $win11DebloatVersion = "2026.08.24"
-        $win11DebloatUrl = "https://raw.githubusercontent.com/Raphire/Win11Debloat/$win11DebloatVersion/Win11Debloat.ps1"
-        $script = [scriptblock]::Create((Invoke-RestMethod $win11DebloatUrl))
-        & $script @flags
+        $win11DebloatZipUrl = "https://github.com/Raphire/Win11Debloat/archive/refs/tags/$win11DebloatVersion.zip"
+        $win11DebloatZip = Join-Path $env:TEMP "Win11Debloat-$win11DebloatVersion.zip"
+        $win11DebloatExtractDir = Join-Path $env:TEMP "Win11Debloat-$win11DebloatVersion-extracted"
+
+        Invoke-WebRequest -Uri $win11DebloatZipUrl -OutFile $win11DebloatZip -UseBasicParsing
+
+        if (Test-Path $win11DebloatExtractDir) {
+            Remove-Item -Recurse -Force $win11DebloatExtractDir
+        }
+        Expand-Archive -Path $win11DebloatZip -DestinationPath $win11DebloatExtractDir -Force
+
+        $win11DebloatEntryPoint = Join-Path $win11DebloatExtractDir "Win11Debloat-$win11DebloatVersion\Win11Debloat.ps1"
+        & $win11DebloatEntryPoint @flags
     }
 }
 

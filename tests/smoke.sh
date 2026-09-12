@@ -125,6 +125,7 @@ assert_file_contains "$WINDOWS_PS1" '[bool]$InstallOhMyPosh = $true' "Windows te
 assert_file_contains "$WINDOWS_PS1" '[string]$OhMyPoshTheme = "jandedobbeleer"' "Windows tem parametro OhMyPoshTheme com default"
 assert_file_contains "$WINDOWS_PS1" 'function Set-ProfileBlock' "Windows tem funcao idempotente para editar profile do PowerShell"
 assert_file_contains "$WINDOWS_PS1" 'function Configure-OhMyPosh' "Windows tem funcao Configure-OhMyPosh"
+assert_file_matches "$WINDOWS_PS1" '^Configure-OhMyPosh$' "Windows chama Configure-OhMyPosh no fluxo principal"
 assert_file_contains "$WINDOWS_PS1" 'JanDeDobbeleer.OhMyPosh' "Windows instala Oh My Posh via winget"
 assert_file_contains "$WINDOWS_PS1" 'oh-my-posh init pwsh' "Windows inicializa Oh My Posh no profile do PowerShell"
 
@@ -135,7 +136,8 @@ assert_file_not_contains "$WINDOWS_PS1" 'MouseThreshold1' "Apply-ManualSafeDeblo
 assert_file_not_contains "$WINDOWS_PS1" 'TaskbarDa' "Apply-ManualSafeDebloat nao duplica ajustes de taskbar"
 assert_file_not_contains "$WINDOWS_PS1" 'HiberbootEnabled' "Apply-ManualSafeDebloat nao duplica Fast Startup"
 assert_file_contains "$WINDOWS_PS1" 'DisableWindowsConsumerFeatures' "Apply-ManualSafeDebloat mantem DisableWindowsConsumerFeatures"
-assert_file_contains "$WINDOWS_PS1" 'raw.githubusercontent.com/Raphire/Win11Debloat' "Windows usa URL pinada do Win11Debloat"
+assert_file_contains "$WINDOWS_PS1" 'github.com/Raphire/Win11Debloat/archive/refs/tags/' "Windows usa URL pinada do Win11Debloat"
+assert_file_contains "$WINDOWS_PS1" 'archive/refs/tags/' "Windows baixa o Win11Debloat como pacote completo (nao arquivo isolado)"
 assert_file_not_contains "$WINDOWS_PS1" 'debloat.raphi.re' "Windows nao usa mais o redirect debloat.raphi.re"
 
 assert_file_contains "$README" '-InstallNvidiaTools auto' "README documenta modo NVIDIA automatico"

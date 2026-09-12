@@ -227,6 +227,8 @@ O setup segue a ideia do tutorial manual, mas divide as responsabilidades:
 - no Windows, cria `C:\apps\spark`, define `SPARK_HOME=C:\apps\spark` e adiciona `%SPARK_HOME%\bin` ao `PATH`
 - no Windows, cria `C:\apps\hadoop\bin`, baixa `winutils.exe` e `hadoop.dll` da versao Hadoop `3.0.0`, define `HADOOP_HOME=C:\apps\hadoop` e adiciona `%HADOOP_HOME%\bin` ao `PATH`
 
+> **Nota:** desde que o Windows passou a instalar apenas o Temurin JDK 21 (o Spark 3.5.1 suporta ate Java 17), rodar `spark-shell.cmd`/`spark-submit` localmente no Windows exige instalar manualmente um JDK compativel (8/11/17) por conta propria. O `SPARK_HOME`/`HADOOP_HOME` continuam configurados normalmente e sao uteis por exemplo para apontar a IDE para `C:\apps\spark` — so a *execucao* local do Spark no Windows precisa desse JDK extra. O fluxo real de ETL do DataViva roda no WSL com Java 11, que nao e afetado por isso.
+
 Para testar no WSL depois de abrir um terminal novo:
 
 ```bash

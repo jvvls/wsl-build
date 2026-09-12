@@ -139,7 +139,8 @@ Write-Host ""
 Write-Host "== Oh My Posh ==" -ForegroundColor Cyan
 Test-WingetPackage "Oh My Posh" @("JanDeDobbeleer.OhMyPosh") $false
 
-$pwshProfile = Join-Path $env:USERPROFILE "Documents\PowerShell\Microsoft.PowerShell_profile.ps1"
+$documentsPath = [Environment]::GetFolderPath('MyDocuments')
+$pwshProfile = Join-Path $documentsPath "PowerShell\Microsoft.PowerShell_profile.ps1"
 if ((Test-Path $pwshProfile) -and ((Get-Content $pwshProfile -Raw) -match "oh-my-posh init pwsh")) {
     Pass "Oh My Posh presente no profile do PowerShell 7"
 } else {
