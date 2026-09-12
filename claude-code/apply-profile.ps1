@@ -33,22 +33,22 @@ function Invoke-ProfileStep {
 }
 
 function Copy-ClaudeMd {
-    New-Item -ItemType Directory -Force -Path $ClaudeHome | Out-Null
-    Copy-Item -Path (Join-Path $ModuleDir "CLAUDE.md") -Destination (Join-Path $ClaudeHome "CLAUDE.md") -Force
+    New-Item -ItemType Directory -Force -Path $ClaudeHome -ErrorAction Stop | Out-Null
+    Copy-Item -Path (Join-Path $ModuleDir "CLAUDE.md") -Destination (Join-Path $ClaudeHome "CLAUDE.md") -Force -ErrorAction Stop
 }
 
 function Copy-Hooks {
     $targetHooks = Join-Path $ClaudeHome "hooks"
-    New-Item -ItemType Directory -Force -Path $targetHooks | Out-Null
-    Copy-Item -Path (Join-Path $ModuleDir "hooks\*") -Destination $targetHooks -Force
+    New-Item -ItemType Directory -Force -Path $targetHooks -ErrorAction Stop | Out-Null
+    Copy-Item -Path (Join-Path $ModuleDir "hooks\*") -Destination $targetHooks -Force -ErrorAction Stop
 }
 
 function Backup-Settings {
     $target = Join-Path $ClaudeHome "settings.json"
     if (Test-Path $target) {
-        New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
+        New-Item -ItemType Directory -Force -Path $BackupDir -ErrorAction Stop | Out-Null
         $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-        Copy-Item -Path $target -Destination (Join-Path $BackupDir "settings.json.backup.$stamp") -Force
+        Copy-Item -Path $target -Destination (Join-Path $BackupDir "settings.json.backup.$stamp") -Force -ErrorAction Stop
     }
 }
 
@@ -63,6 +63,23 @@ function Get-ResolvedNodeBin {
     }
     Write-ProfileWarn "node nao encontrado no PATH; {{NODE_BIN}} sera resolvido para 'node'"
     return "node"
+}
+
+function Merge-Hashtable {
+    param(
+        [hashtable]$Existing,
+        [hashtable]$Template
+    )
+
+    foreach ($key in $Template.Keys) {
+        if ($Existing.ContainsKey($key) -and $Existing[$key] -is [hashtable] -and $Template[$key] -is [hashtable]) {
+            $Existing[$key] = Merge-Hashtable -Existing $Existing[$key] -Template $Template[$key]
+        } else {
+            $Existing[$key] = $Template[$key]
+        }
+    }
+
+    return $Existing
 }
 
 function Apply-Settings {
@@ -99,9 +116,7 @@ function Apply-Settings {
 
     Backup-Settings
 
-    foreach ($key in $templateData.Keys) {
-        $existing[$key] = $templateData[$key]
-    }
+    $existing = Merge-Hashtable -Existing $existing -Template $templateData
 
     New-Item -ItemType Directory -Force -Path $ClaudeHome | Out-Null
     ($existing | ConvertTo-Json -Depth 20) | Set-Content -Path $target -Encoding utf8
