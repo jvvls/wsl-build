@@ -118,8 +118,8 @@ function Apply-Settings {
 
     $existing = Merge-Hashtable -Existing $existing -Template $templateData
 
-    New-Item -ItemType Directory -Force -Path $ClaudeHome | Out-Null
-    ($existing | ConvertTo-Json -Depth 20) | Set-Content -Path $target -Encoding utf8
+    New-Item -ItemType Directory -Force -Path $ClaudeHome -ErrorAction Stop | Out-Null
+    ($existing | ConvertTo-Json -Depth 20) | Set-Content -Path $target -Encoding utf8 -ErrorAction Stop
 }
 
 function Test-MarketplaceInstalled {
