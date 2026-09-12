@@ -138,4 +138,19 @@ done
 assert_file_contains "$CLAUDE_CODE_DIR/plugins.manifest" "marketplace	claude-plugins-official" "plugins.manifest lista marketplace claude-plugins-official"
 assert_file_contains "$CLAUDE_CODE_DIR/plugins.manifest" "plugin	superpowers@claude-plugins-official" "plugins.manifest lista plugin superpowers"
 
+assert_file_contains "$CLAUDE_CODE_DIR/settings.template.json" '{{NODE_BIN}}' "settings.template.json usa placeholder NODE_BIN"
+assert_file_contains "$CLAUDE_CODE_DIR/settings.template.json" '{{CLAUDE_HOME}}' "settings.template.json usa placeholder CLAUDE_HOME"
+
+if grep -qE '/var/home/linuxbrew|/home/jal/.claude/hooks|"enabledPlugins"|"extraKnownMarketplaces"' "$CLAUDE_CODE_DIR/settings.template.json"; then
+  fail "settings.template.json contem path hardcoded ou chave local desta maquina"
+else
+  ok "settings.template.json nao vaza paths/chaves locais desta maquina"
+fi
+
+if command -v jq >/dev/null 2>&1; then
+  jq empty "$CLAUDE_CODE_DIR/settings.template.json" >/dev/null 2>&1 && ok "settings.template.json e JSON valido" || fail "settings.template.json nao e JSON valido"
+else
+  skip "jq nao encontrado; validacao JSON de settings.template.json pulada"
+fi
+
 printf '\nSmoke tests passaram: %s ok, %s skip\n' "$passed" "$skipped"
