@@ -53,6 +53,18 @@ assert_file_matches() {
   fi
 }
 
+assert_file_not_contains() {
+  local file="$1"
+  local pattern="$2"
+  local message="$3"
+
+  if grep -qF -- "$pattern" "$file"; then
+    fail "$message"
+  else
+    ok "$message"
+  fi
+}
+
 bash -n "$INSTALL_SH"
 ok "install.sh tem sintaxe Bash valida"
 
@@ -104,12 +116,18 @@ assert_file_contains "$WINDOWS_PS1" 'NOPASSWD:ALL' "Windows cria sudo temporario
 assert_file_contains "$WINDOWS_PS1" 'rm -f /etc/sudoers.d/$safeUser-bootstrap' "Windows remove sudo temporario ao final"
 assert_file_contains "$WINDOWS_PS1" 'Assert-NativeSuccess' "Windows verifica exit code de comandos nativos"
 
+assert_file_contains "$WINDOWS_PS1" '[bool]$InstallDevRuntimes = $true' "Windows tem parametro InstallDevRuntimes"
+assert_file_contains "$WINDOWS_PS1" 'Temurin.21.JDK' "Windows instala Temurin JDK 21"
+assert_file_not_contains "$WINDOWS_PS1" 'Temurin.11.JDK' "Windows nao instala mais Temurin JDK 11"
+assert_file_not_contains "$WINDOWS_PS1" 'Temurin.17.JDK' "Windows nao instala mais Temurin JDK 17"
+
 assert_file_contains "$README" '-InstallNvidiaTools auto' "README documenta modo NVIDIA automatico"
 assert_file_contains "$README" '-InstallSparkTools $true' "README documenta instalacao de Spark"
 assert_file_contains "$README" 'SPARK_URL=' "README documenta override de mirror Spark"
 assert_file_contains "$README" 'SPARK_EXTRA_URLS=' "README documenta mirrors extras do Spark"
 assert_file_contains "$README" 'C:\apps\spark\bin\spark-shell.cmd' "README documenta Spark no Windows"
 assert_file_contains "$README" 'C:\apps\hadoop\bin\winutils.exe' "README documenta winutils no Windows"
+assert_file_contains "$README" '-InstallDevRuntimes $false' "README documenta parametro InstallDevRuntimes"
 assert_file_contains "$README" 'Sem informar `-ConfigureWsl`, o script pergunta' "README documenta prompt padrao do WSL"
 assert_file_contains "$README" '- `-ConfigureWsl $true`: habilita e configura o WSL sem perguntar' "README documenta forcar WSL sem prompt"
 assert_file_contains "$README" './tests/validate-wsl.sh' "README documenta validador WSL"

@@ -10,6 +10,7 @@ param(
     [object]$InstallNvidiaTools = $null,
     [bool]$InstallGamingApps = $true,
     [bool]$InstallDevGuiApps = $true,
+    [bool]$InstallDevRuntimes = $true,
     [bool]$InstallWindowManager = $true,
     [bool]$InstallSparkTools = $true,
     [object]$ConfigureWsl = $null,
@@ -473,12 +474,16 @@ function Install-Packages {
             @{ Name = "VS Code"; Ids = @("Microsoft.VisualStudioCode"); Silent = $true },
             @{ Name = "Docker Desktop"; Ids = @("Docker.DockerDesktop"); Silent = $true },
             @{ Name = "DBeaver Community"; Ids = @("DBeaver.DBeaver.Community"); Silent = $true },
-            @{ Name = "MongoDB Compass"; Ids = @("MongoDB.Compass.Full"); Silent = $true },
+            @{ Name = "MongoDB Compass"; Ids = @("MongoDB.Compass.Full"); Silent = $true }
+        )
+    }
+
+    if ($InstallDevRuntimes) {
+        $packages += @(
             @{ Name = "Node.js LTS"; Ids = @("OpenJS.NodeJS.LTS"); Silent = $true },
             @{ Name = "Go"; Ids = @("GoLang.Go"); Silent = $true },
             @{ Name = "Python 3.12"; Ids = @("Python.Python.3.12"); Silent = $true },
-            @{ Name = "Temurin JDK 11"; Ids = @("EclipseAdoptium.Temurin.11.JDK"); Silent = $true },
-            @{ Name = "Temurin JDK 17"; Ids = @("EclipseAdoptium.Temurin.17.JDK"); Silent = $true }
+            @{ Name = "Temurin JDK 21"; Ids = @("EclipseAdoptium.Temurin.21.JDK"); Silent = $true }
         )
     }
 

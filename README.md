@@ -184,6 +184,7 @@ Parametros principais:
 - `-InstallNvidiaTools $false`: pula ferramentas NVIDIA mesmo com GPU NVIDIA detectada
 - `-InstallGamingApps $false`: pula Steam, Discord, Stremio, VLC e runtimes de jogos
 - `-InstallDevGuiApps $false`: pula apps graficos de desenvolvimento
+- `-InstallDevRuntimes $false`: pula Java 21, Node.js, Python e Go (o Windows deixa de ser o ambiente de dev geral)
 - `-InstallWindowManager $false`: pula GlazeWM
 - `-InstallSparkTools $true`: instala Spark no WSL via tarball Apache e configura Spark/Hadoop winutils no Windows
 - `-InstallSparkTools $false`: pula Spark e winutils

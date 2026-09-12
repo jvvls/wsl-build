@@ -4,7 +4,8 @@
 param(
     [string]$WslDistro = "Ubuntu",
     [switch]$RequireNvidiaTools,
-    [switch]$SkipSparkTools
+    [switch]$SkipSparkTools,
+    [switch]$SkipDevRuntimes
 )
 
 $ErrorActionPreference = "Continue"
@@ -115,6 +116,24 @@ Test-WingetPackage "MongoDB Compass" @("MongoDB.Compass.Full")
 Test-WingetPackage "AutoHotkey v2" @("AutoHotkey.AutoHotkey")
 Test-WingetPackage "Flow Launcher" @("Flow-Launcher.Flow-Launcher")
 Test-WingetPackage "GlazeWM" @("glzr-io.glazewm", "GlazeWM") $false
+
+Write-Host ""
+Write-Host "== Dev runtimes ==" -ForegroundColor Cyan
+if ($SkipDevRuntimes) {
+    Skip "validacao de dev runtimes pulada por parametro"
+} else {
+    Test-WingetPackage "Node.js LTS" @("OpenJS.NodeJS.LTS")
+    Test-WingetPackage "Go" @("GoLang.Go")
+    Test-WingetPackage "Python 3.12" @("Python.Python.3.12")
+    Test-WingetPackage "Temurin JDK 21" @("EclipseAdoptium.Temurin.21.JDK")
+
+    $javaVersionOutput = & java -version 2>&1 | Out-String
+    if ($javaVersionOutput -match '"21\.') {
+        Pass "java -version reporta Java 21"
+    } else {
+        Fail "java -version nao reporta Java 21: $javaVersionOutput"
+    }
+}
 
 Write-Host ""
 Write-Host "== NVIDIA ==" -ForegroundColor Cyan
