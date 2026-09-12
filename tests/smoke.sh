@@ -8,6 +8,7 @@ WINDOWS_PS1="$ROOT_DIR/windows/setp-windows.ps1"
 VALIDATE_WINDOWS_PS1="$ROOT_DIR/tests/validate-windows.ps1"
 VALIDATE_WSL_SH="$ROOT_DIR/tests/validate-wsl.sh"
 README="$ROOT_DIR/README.md"
+CLAUDE_CODE_APPLY_SH="$ROOT_DIR/claude-code/apply-profile.sh"
 
 passed=0
 skipped=0
@@ -152,5 +153,15 @@ if command -v jq >/dev/null 2>&1; then
 else
   skip "jq nao encontrado; validacao JSON de settings.template.json pulada"
 fi
+
+bash -n "$CLAUDE_CODE_APPLY_SH"
+ok "claude-code/apply-profile.sh tem sintaxe Bash valida"
+
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'set -uo pipefail' "apply-profile.sh nao usa set -e (nao pode abortar o chamador)"
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'exit 0' "apply-profile.sh sempre termina com exit 0"
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" '.[0] * .[1]' "apply-profile.sh mescla settings.json existente com o template"
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install_claude_cli()' "apply-profile.sh instala/atualiza o Claude Code CLI"
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install.sh | bash -s stable' "apply-profile.sh instala o Claude Code CLI pinado no canal stable"
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'claude install stable' "apply-profile.sh reforca o canal stable em instalacoes existentes"
 
 printf '\nSmoke tests passaram: %s ok, %s skip\n' "$passed" "$skipped"
