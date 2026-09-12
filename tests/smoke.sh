@@ -156,7 +156,7 @@ assert_file_contains "$README" 'validate-windows.ps1' "README documenta validado
 assert_file_contains "$VALIDATE_WSL_SH" 'expected_home="/home/$(whoami)"' "validador WSL confere HOME em /home/usuario"
 assert_file_contains "$VALIDATE_WSL_SH" 'PATH nao contem caminhos do Windows' "validador WSL confere PATH sem Windows"
 assert_file_contains "$VALIDATE_WSL_SH" 'check_command_not_windows_path node' "validador WSL confere binarios fora de /mnt"
-assert_file_contains "$VALIDATE_WSL_SH" 'Java default e 17' "validador WSL confere Java 17 default"
+assert_file_contains "$VALIDATE_WSL_SH" 'Java default e 11' "validador WSL confere Java 11 default"
 assert_file_contains "$VALIDATE_WSL_SH" 'REQUIRE_SPARK' "validador WSL aceita exigir Spark"
 assert_file_contains "$VALIDATE_WSL_SH" 'Spark usa Java 11 em conf/spark-env.sh' "validador WSL confere Spark com Java 11"
 assert_file_contains "$VALIDATE_WINDOWS_PS1" 'HOME do WSL esta no filesystem Linux' "validador Windows confere HOME do WSL"

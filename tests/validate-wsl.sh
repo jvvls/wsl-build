@@ -229,8 +229,7 @@ check_command_not_windows_path pnpm "pnpm"
 
 printf '\n== Java ==\n'
 JAVA_11_HOME="${JAVA_11_HOME:-$(java_home_for_major 11)}"
-JAVA_17_HOME="${JAVA_17_HOME:-$(java_home_for_major 17)}"
-JAVA_HOME="${JAVA_HOME:-$JAVA_17_HOME}"
+JAVA_HOME="${JAVA_HOME:-$JAVA_11_HOME}"
 
 check_command java "Java"
 check_command javac "javac"
@@ -244,10 +243,10 @@ else
   sed 's/^/  /' /tmp/dev-setup-java.out >&2
 fi
 
-if java -version 2>&1 | grep -q 'version "17\.'; then
-  ok "Java default e 17"
+if java -version 2>&1 | grep -q 'version "11\.'; then
+  ok "Java default e 11"
 else
-  bad "Java default nao parece ser 17"
+  bad "Java default nao parece ser 11"
   java -version 2>&1 | sed 's/^/  /' >&2
 fi
 
@@ -257,16 +256,10 @@ else
   bad "JAVA_11_HOME nao definido ou invalido"
 fi
 
-if [ -n "${JAVA_17_HOME:-}" ] && [ -x "$JAVA_17_HOME/bin/java" ]; then
-  check_not_windows_path "JAVA_17_HOME" "$JAVA_17_HOME"
-else
-  bad "JAVA_17_HOME nao definido ou invalido"
-fi
-
-if [ "${JAVA_HOME:-}" = "${JAVA_17_HOME:-}" ]; then
+if [ "${JAVA_HOME:-}" = "${JAVA_11_HOME:-}" ]; then
   check_not_windows_path "JAVA_HOME" "$JAVA_HOME"
 else
-  bad "JAVA_HOME nao aponta para JAVA_17_HOME"
+  bad "JAVA_HOME nao aponta para JAVA_11_HOME"
 fi
 
 printf '\n== Spark ==\n'
