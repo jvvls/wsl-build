@@ -65,7 +65,7 @@ Isso evita mistura de ferramentas Windows com ferramentas Linux e deixa o fluxo 
 
 ## O que este setup instala no WSL
 
-O script `install.sh` prepara:
+Este WSL e um ambiente **isolado e dedicado ao projeto DataViva** — nao e um ambiente de uso geral. O script `install.sh` prepara:
 
 - Git
 - Zsh + Oh My Zsh
@@ -74,12 +74,13 @@ O script `install.sh` prepara:
 - Node.js via NVM
 - npm, pnpm e yarn
 - TypeScript, ts-node, tsx, ESLint, Prettier, Vite, live-server, htmlhint e stylelint
-- OpenJDK 11 e 17 via APT
-- Apache Spark opcional via tarball Apache, usando Java 11 sem trocar o Java 17 padrao
+- OpenJDK 11 via APT (unico Java deste WSL, exigido pelo DataViva)
+- Apache Spark opcional via tarball Apache, usando o mesmo Java 11 que ja e o padrao do terminal
 - Python 3, pip, venv, pipx e Poetry
 - Go
 - infraestrutura local de bancos via Docker Compose
 - aliases e helpers para uso diario
+- perfil compartilhado do Claude Code (`claude-code/apply-profile.sh`)
 
 ## O que fica no Windows
 
@@ -223,7 +224,7 @@ C:\apps\hadoop\bin\hadoop.dll
 O setup segue a ideia do tutorial manual, mas divide as responsabilidades:
 
 - no WSL, instala o Apache Spark `3.5.1` em `~/apps/spark` quando `INSTALL_SPARK_SELECTED=true` ou `-InstallSparkTools $true`
-- no WSL, fixa o Spark para usar OpenJDK 11 em `conf/spark-env.sh` sem trocar o Java padrao do terminal, que continua no Java 17
+- no WSL, fixa o Spark para usar OpenJDK 11 em `conf/spark-env.sh`, o mesmo Java que ja e o padrao do terminal
 - no Windows, cria `C:\apps\spark`, define `SPARK_HOME=C:\apps\spark` e adiciona `%SPARK_HOME%\bin` ao `PATH`
 - no Windows, cria `C:\apps\hadoop\bin`, baixa `winutils.exe` e `hadoop.dll` da versao Hadoop `3.0.0`, define `HADOOP_HOME=C:\apps\hadoop` e adiciona `%HADOOP_HOME%\bin` ao `PATH`
 
@@ -682,12 +683,11 @@ pnpm dev
 
 ## Java e Spark
 
-Versoes instaladas:
+Versao instalada:
 
 - Java 11
-- Java 17
 
-O Java 17 fica como padrao do terminal.
+Este WSL e dedicado ao projeto DataViva, que exige Java 11 — por isso e o unico JDK instalado neste ambiente, e ja e o padrao do terminal.
 
 Ver a versao atual:
 
@@ -696,15 +696,12 @@ java -version
 javac -version
 ```
 
-Ver os caminhos configurados:
+Ver o caminho configurado:
 
 ```bash
 echo "$JAVA_11_HOME"
-echo "$JAVA_17_HOME"
 echo "$JAVA_HOME"
 ```
-
-O Java default deve ser o 17. O Java 11 fica instalado lado a lado para o Spark.
 
 Verificar o Java usado pelo Spark:
 
@@ -731,7 +728,7 @@ curl -L -o /dev/null -w "speed=%{speed_download} bytes/s time=%{time_total}s\n" 
   https://dlcdn.apache.org/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz
 ```
 
-O Spark fica configurado para usar Java 11 em `conf/spark-env.sh`, sem mudar o Java padrao do terminal.
+O Spark fica configurado para usar Java 11 em `conf/spark-env.sh`, o mesmo Java que ja e o padrao do terminal.
 
 ## Python
 

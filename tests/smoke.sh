@@ -153,6 +153,8 @@ assert_file_contains "$README" 'Sem informar `-ConfigureWsl`, o script pergunta'
 assert_file_contains "$README" '- `-ConfigureWsl $true`: habilita e configura o WSL sem perguntar' "README documenta forcar WSL sem prompt"
 assert_file_contains "$README" './tests/validate-wsl.sh' "README documenta validador WSL"
 assert_file_contains "$README" 'validate-windows.ps1' "README documenta validador Windows"
+assert_file_contains "$README" 'dedicado ao projeto DataViva' "README documenta WSL dedicado ao DataViva"
+assert_file_not_contains "$README" 'JAVA_17_HOME' "README nao referencia mais JAVA_17_HOME"
 assert_file_contains "$VALIDATE_WSL_SH" 'expected_home="/home/$(whoami)"' "validador WSL confere HOME em /home/usuario"
 assert_file_contains "$VALIDATE_WSL_SH" 'PATH nao contem caminhos do Windows' "validador WSL confere PATH sem Windows"
 assert_file_contains "$VALIDATE_WSL_SH" 'check_command_not_windows_path node' "validador WSL confere binarios fora de /mnt"
