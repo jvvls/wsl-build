@@ -437,32 +437,26 @@ install_nvm_node() {
 }
 
 install_java_jdks() {
-  log "Instalando OpenJDK 11 para Spark e OpenJDK 17 como Java padrao..."
+  log "Instalando OpenJDK 11 como Java padrao do WSL..."
 
-  sudo apt-get install -y openjdk-11-jdk openjdk-17-jdk
+  sudo apt-get install -y openjdk-11-jdk
 
   JAVA_11_HOME="$(java_home_for_major 11)"
-  JAVA_17_HOME="$(java_home_for_major 17)"
 
   if [ -z "$JAVA_11_HOME" ] || [ ! -x "$JAVA_11_HOME/bin/java" ]; then
     error "Java 11 nao foi encontrado depois da instalacao."
   fi
 
-  if [ -z "$JAVA_17_HOME" ] || [ ! -x "$JAVA_17_HOME/bin/java" ]; then
-    error "Java 17 nao foi encontrado depois da instalacao."
-  fi
+  sudo update-alternatives --set java "$JAVA_11_HOME/bin/java"
+  sudo update-alternatives --set javac "$JAVA_11_HOME/bin/javac"
+  sudo update-alternatives --set jar "$JAVA_11_HOME/bin/jar" || true
 
-  sudo update-alternatives --set java "$JAVA_17_HOME/bin/java"
-  sudo update-alternatives --set javac "$JAVA_17_HOME/bin/javac"
-  sudo update-alternatives --set jar "$JAVA_17_HOME/bin/jar" || true
-
-  export JAVA_HOME="$JAVA_17_HOME"
+  export JAVA_HOME="$JAVA_11_HOME"
   prepend_path_once "$JAVA_HOME/bin"
 
   local java_block
   java_block="export JAVA_11_HOME=\"$JAVA_11_HOME\"
-export JAVA_17_HOME=\"$JAVA_17_HOME\"
-export JAVA_HOME=\"\$JAVA_17_HOME\"
+export JAVA_HOME=\"\$JAVA_11_HOME\"
 case \":\$PATH:\" in
   *\":\$JAVA_HOME/bin:\"*) ;;
   *) export PATH=\"\$JAVA_HOME/bin:\$PATH\" ;;
@@ -471,8 +465,7 @@ esac"
   upsert_shell_block "$HOME/.zshrc" "WSL DEV ENV - JAVA" "$java_block"
   upsert_shell_block "$HOME/.bashrc" "WSL DEV ENV - JAVA" "$java_block"
 
-  log "Java 17 configurado como padrao: $JAVA_17_HOME"
-  log "Java 11 reservado para Spark: $JAVA_11_HOME"
+  log "Java 11 configurado como padrao do WSL (unico JDK instalado, tambem usado pelo Spark): $JAVA_11_HOME"
 }
 
 install_apache_spark() {
@@ -568,7 +561,7 @@ export PYSPARK_PYTHON=python3"
   esac
 
   warn "Spark configurado para usar Java 11 em: $JAVA_11_HOME"
-  warn "O Java padrao do terminal continua sendo o Java 17."
+  log "O Java padrao do terminal tambem e o Java 11 (unico JDK instalado neste WSL)."
 }
 
 install_python_tools() {
@@ -888,7 +881,6 @@ java -version
 javac -version
 echo "JAVA_HOME=${JAVA_HOME:-}"
 echo "JAVA_11_HOME=${JAVA_11_HOME:-}"
-echo "JAVA_17_HOME=${JAVA_17_HOME:-}"
 echo
 
 echo "[Spark]"
