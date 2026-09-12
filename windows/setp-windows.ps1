@@ -1277,6 +1277,16 @@ Configure-Git
 Clone-Dotfiles
 Configure-AutoHotkey
 Configure-GlazeWM
+
+Invoke-Safely "Aplicar perfil Claude Code" {
+    $claudeCodeApplier = Join-Path $PSScriptRoot "..\claude-code\apply-profile.ps1"
+    if (Test-Path $claudeCodeApplier) {
+        & $claudeCodeApplier
+    } else {
+        Write-Warn "claude-code/apply-profile.ps1 nao encontrado em $claudeCodeApplier — pulando."
+    }
+}
+
 Enable-WslFeatures
 
 if (Test-RebootPending -and -not $ContinueAfterReboot) {

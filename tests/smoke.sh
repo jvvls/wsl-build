@@ -215,4 +215,7 @@ assert_file_contains "$CLAUDE_CODE_APPLY_PS1" 'function Install-ClaudeCli' "appl
 assert_file_contains "$CLAUDE_CODE_APPLY_PS1" '-Target stable' "apply-profile.ps1 instala o Claude Code CLI pinado no canal stable"
 assert_file_contains "$CLAUDE_CODE_APPLY_PS1" 'claude install stable' "apply-profile.ps1 reforca o canal stable em instalacoes existentes"
 
+assert_file_contains "$WINDOWS_PS1" 'Aplicar perfil Claude Code' "Windows chama o applier do Claude Code"
+assert_file_contains "$WINDOWS_PS1" 'claude-code\apply-profile.ps1' "Windows aponta para claude-code/apply-profile.ps1"
+
 printf '\nSmoke tests passaram: %s ok, %s skip\n' "$passed" "$skipped"
