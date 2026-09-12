@@ -9,6 +9,7 @@ VALIDATE_WINDOWS_PS1="$ROOT_DIR/tests/validate-windows.ps1"
 VALIDATE_WSL_SH="$ROOT_DIR/tests/validate-wsl.sh"
 README="$ROOT_DIR/README.md"
 CLAUDE_CODE_APPLY_SH="$ROOT_DIR/claude-code/apply-profile.sh"
+CLAUDE_CODE_APPLY_PS1="$ROOT_DIR/claude-code/apply-profile.ps1"
 
 passed=0
 skipped=0
@@ -163,5 +164,19 @@ assert_file_contains "$CLAUDE_CODE_APPLY_SH" '.[0] * .[1]' "apply-profile.sh mes
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install_claude_cli()' "apply-profile.sh instala/atualiza o Claude Code CLI"
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install.sh | bash -s stable' "apply-profile.sh instala o Claude Code CLI pinado no canal stable"
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'claude install stable' "apply-profile.sh reforca o canal stable em instalacoes existentes"
+
+if command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -Command "\$null = [System.Management.Automation.Language.Parser]::ParseFile('$CLAUDE_CODE_APPLY_PS1', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
+  ok "claude-code/apply-profile.ps1 tem sintaxe PowerShell valida"
+else
+  skip "pwsh nao encontrado; validacao sintatica de apply-profile.ps1 pulada"
+fi
+
+assert_file_contains "$CLAUDE_CODE_APPLY_PS1" '$ErrorActionPreference = "Continue"' "apply-profile.ps1 nao aborta em erro nao tratado"
+assert_file_contains "$CLAUDE_CODE_APPLY_PS1" 'function Invoke-ProfileStep' "apply-profile.ps1 encapsula cada etapa em try/catch"
+assert_file_contains "$CLAUDE_CODE_APPLY_PS1" '-AsHashtable' "apply-profile.ps1 mescla settings.json sem dependencia de jq"
+assert_file_contains "$CLAUDE_CODE_APPLY_PS1" 'function Install-ClaudeCli' "apply-profile.ps1 instala/atualiza o Claude Code CLI"
+assert_file_contains "$CLAUDE_CODE_APPLY_PS1" '-Target stable' "apply-profile.ps1 instala o Claude Code CLI pinado no canal stable"
+assert_file_contains "$CLAUDE_CODE_APPLY_PS1" 'claude install stable' "apply-profile.ps1 reforca o canal stable em instalacoes existentes"
 
 printf '\nSmoke tests passaram: %s ok, %s skip\n' "$passed" "$skipped"
