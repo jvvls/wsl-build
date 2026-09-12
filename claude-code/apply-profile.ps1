@@ -153,6 +153,7 @@ function Install-ClaudeCli {
         Write-ProfileLog "Claude Code CLI ja instalado; garantindo canal stable..."
         try {
             & claude install stable
+            if ($LASTEXITCODE -ne 0) { Write-ProfileWarn "Falhou garantir canal stable do Claude Code CLI (exit $LASTEXITCODE)" }
         } catch {
             Write-ProfileWarn "Falha ao garantir canal stable do Claude Code CLI: $($_.Exception.Message)"
         }
@@ -165,6 +166,8 @@ function Install-ClaudeCli {
             Write-ProfileWarn "Falha ao instalar Claude Code CLI: $($_.Exception.Message)"
             return
         }
+
+        $env:PATH = (Join-Path $env:USERPROFILE ".local\bin") + ";" + $env:PATH
     }
 
     $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
@@ -199,14 +202,20 @@ function Apply-PluginsManifest {
             if (Test-MarketplaceInstalled $id) {
                 Write-ProfileLog "Marketplace ja presente: $id"
             } else {
-                Invoke-ProfileStep "Adicionar marketplace $id" { & claude plugin marketplace add $url }
+                Invoke-ProfileStep "Adicionar marketplace $id" {
+                    & claude plugin marketplace add $url
+                    if ($LASTEXITCODE -ne 0) { Write-ProfileWarn "Falhou adicionar marketplace $id" }
+                }
             }
         } elseif ($kind -eq "plugin") {
             $id = $fields[1]
             if (Test-PluginInstalled $id) {
                 Write-ProfileLog "Plugin ja instalado: $id"
             } else {
-                Invoke-ProfileStep "Instalar plugin $id" { & claude plugin install $id }
+                Invoke-ProfileStep "Instalar plugin $id" {
+                    & claude plugin install $id
+                    if ($LASTEXITCODE -ne 0) { Write-ProfileWarn "Falhou instalar plugin $id" }
+                }
             }
         }
     }

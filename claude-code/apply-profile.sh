@@ -23,7 +23,7 @@ apply_claude_md() {
 
 apply_hooks() {
   mkdir -p "$CLAUDE_HOME/hooks"
-  cp -p "$MODULE_DIR"/hooks/* "$CLAUDE_HOME/hooks/"
+  cp -p "$MODULE_DIR"/hooks/* "$CLAUDE_HOME/hooks/" || return 1
   chmod +x "$CLAUDE_HOME"/hooks/*.sh "$CLAUDE_HOME"/hooks/*.js "$CLAUDE_HOME"/hooks/*.mjs 2>/dev/null || true
 }
 
@@ -144,14 +144,14 @@ apply_plugins_manifest() {
         if marketplace_installed "$a"; then
           log "Marketplace ja presente: $a"
         else
-          claude plugin marketplace add "$b" || warn "Falhou adicionar marketplace $a ($b)"
+          claude plugin marketplace add "$b" </dev/null || warn "Falhou adicionar marketplace $a ($b)"
         fi
         ;;
       plugin)
         if plugin_installed "$a"; then
           log "Plugin ja instalado: $a"
         else
-          claude plugin install "$a" || warn "Falhou instalar plugin $a"
+          claude plugin install "$a" </dev/null || warn "Falhou instalar plugin $a"
         fi
         ;;
     esac
