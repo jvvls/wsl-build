@@ -429,6 +429,20 @@ zsh
 dev-doctor
 ```
 
+## Setup do trabalho (Dataviva)
+
+Depois do `install.sh`, rode o script avulso que clona e configura os
+repositorios do Dataviva (API, Core, Webapp e ETL) em `~/dev/dataviva/`:
+
+```bash
+./dataviva-setup.sh
+```
+
+Ele cria os venvs, instala as dependencias (`pip`/`npm`) e copia os `.env`
+de exemplo. No final imprime um checklist com as variaveis que so dá pra
+preencher manualmente (senhas de banco, chaves de API) — nao ficam
+armazenadas neste repo.
+
 ## Teste limpo em uma distro nova
 
 Antes de apagar a distro atual, salve chaves SSH, `.env`, bancos locais e projetos que existam apenas dentro do WSL.

@@ -4,6 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL_SH="$ROOT_DIR/install.sh"
+DATAVIVA_SETUP_SH="$ROOT_DIR/dataviva-setup.sh"
 WINDOWS_PS1="$ROOT_DIR/windows/setp-windows.ps1"
 VALIDATE_WINDOWS_PS1="$ROOT_DIR/tests/validate-windows.ps1"
 VALIDATE_WSL_SH="$ROOT_DIR/tests/validate-wsl.sh"
@@ -70,6 +71,13 @@ ok "install.sh tem sintaxe Bash valida"
 
 bash -n "$VALIDATE_WSL_SH"
 ok "validate-wsl.sh tem sintaxe Bash valida"
+
+bash -n "$DATAVIVA_SETUP_SH"
+ok "dataviva-setup.sh tem sintaxe Bash valida"
+
+assert_file_contains "$DATAVIVA_SETUP_SH" 'GITHUB_ORG="DataViva"' "dataviva-setup.sh clona da org DataViva"
+assert_file_contains "$DATAVIVA_SETUP_SH" 'require_tools' "dataviva-setup.sh valida pre-requisitos antes de rodar"
+assert_file_contains "$DATAVIVA_SETUP_SH" 'pip install -e "$core_dir"' "dataviva-setup.sh instala o core em modo editavel"
 
 if command -v pwsh >/dev/null 2>&1; then
   pwsh -NoProfile -Command "\$null = [System.Management.Automation.Language.Parser]::ParseFile('$WINDOWS_PS1', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
@@ -157,6 +165,7 @@ assert_file_contains "$README" '- `-ConfigureWsl $true`: habilita e configura o 
 assert_file_contains "$README" './tests/validate-wsl.sh' "README documenta validador WSL"
 assert_file_contains "$README" 'validate-windows.ps1' "README documenta validador Windows"
 assert_file_contains "$README" 'dedicado ao projeto DataViva' "README documenta WSL dedicado ao DataViva"
+assert_file_contains "$README" './dataviva-setup.sh' "README documenta o script de setup do Dataviva"
 assert_file_not_contains "$README" 'JAVA_17_HOME' "README nao referencia mais JAVA_17_HOME"
 assert_file_contains "$VALIDATE_WSL_SH" 'expected_home="/home/$(whoami)"' "validador WSL confere HOME em /home/usuario"
 assert_file_contains "$VALIDATE_WSL_SH" 'PATH nao contem caminhos do Windows' "validador WSL confere PATH sem Windows"
