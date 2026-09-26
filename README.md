@@ -1,7 +1,7 @@
 # WSL Dev Setup
 
-Rodar o script completo com:
-```text
+Rodar o script completo com (PowerShell, não cmd, aberto como Administrador — `irm`/`iex` não existem no `cmd.exe`):
+```powershell
 irm https://raw.githubusercontent.com/jvvls/wsl-build/main/windows/setp-windows.ps1 | iex
 ```
 Rodar apenas WSl:

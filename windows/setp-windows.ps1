@@ -159,9 +159,7 @@ function Resolve-OptionalInstallChoices {
                 break
             }
             default {
-                Write-Fail "Valor inválido para -InstallNvidiaTools: $InstallNvidiaTools. Use `$true, `$false ou auto."
-                Stop-Transcript | Out-Null
-                exit 1
+                throw "Valor inválido para -InstallNvidiaTools: $InstallNvidiaTools. Use `$true, `$false ou auto."
             }
         }
     }
@@ -203,9 +201,7 @@ function Resolve-OptionalInstallChoices {
                 break
             }
             default {
-                Write-Fail "Valor inválido para -ConfigureWsl: $ConfigureWsl. Use `$true, `$false ou ask."
-                Stop-Transcript | Out-Null
-                exit 1
+                throw "Valor inválido para -ConfigureWsl: $ConfigureWsl. Use `$true, `$false ou ask."
             }
         }
     }
@@ -221,12 +217,6 @@ function Test-IsAdmin {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-}
-
-if (-not (Test-IsAdmin)) {
-    Write-Fail "Abra o Windows Terminal/PowerShell como Administrador e rode novamente."
-    Stop-Transcript | Out-Null
-    exit 1
 }
 
 function Test-RebootPending {
@@ -1277,11 +1267,17 @@ function Final-Cleanup {
     }
 }
 
+function Start-Setup {
+try {
+
+if (-not (Test-IsAdmin)) {
+    throw "Abra o Windows Terminal/PowerShell como Administrador e rode novamente."
+}
+
 Create-RestorePointSafe
 
 if (-not (Ensure-Winget)) {
-    Stop-Transcript | Out-Null
-    exit 1
+    throw "Winget não está disponível. Instale o Winget (App Installer) e rode novamente."
 }
 
 Resolve-OptionalInstallChoices
@@ -1330,19 +1326,24 @@ if (Test-RebootPending -and -not $ContinueAfterReboot) {
 
     if ($AutoReboot) {
         Write-Warn "Reiniciando automaticamente em 15 segundos..."
-        Stop-Transcript | Out-Null
         Start-Sleep -Seconds 15
         Restart-Computer -Force
-        exit
+        return
     } else {
         Write-Warn "O Windows pediu reboot. A continuação foi registrada em RunOnce."
         Write-Host "Reinicie o PC e o script tentará continuar automaticamente."
-        Stop-Transcript | Out-Null
-        exit
+        return
     }
 }
 
 Configure-WslDistro
 Final-Cleanup
 
-Stop-Transcript | Out-Null
+} catch {
+    Write-Fail $_.Exception.Message
+} finally {
+    Stop-Transcript | Out-Null
+}
+}
+
+Start-Setup
