@@ -108,6 +108,7 @@ Test-WingetPackage "Windows Terminal" @("Microsoft.WindowsTerminal")
 Test-WingetPackage "PowerShell 7" @("Microsoft.PowerShell")
 Test-WingetPackage "Git" @("Git.Git")
 Test-WingetPackage "GitHub CLI" @("GitHub.cli")
+Test-WingetPackage "Claude Code" @("Anthropic.ClaudeCode")
 Test-WingetPackage "Brave" @("Brave.Brave", "BraveSoftware.BraveBrowser")
 Test-WingetPackage "VS Code" @("Microsoft.VisualStudioCode")
 Test-WingetPackage "Docker Desktop" @("Docker.DockerDesktop")
@@ -136,15 +137,42 @@ if ($SkipDevRuntimes) {
 }
 
 Write-Host ""
-Write-Host "== Oh My Posh ==" -ForegroundColor Cyan
-Test-WingetPackage "Oh My Posh" @("JanDeDobbeleer.OhMyPosh") $false
+Write-Host "== cmd + Clink ==" -ForegroundColor Cyan
+Test-WingetPackage "Clink" @("chrisant996.Clink") $false
 
-$documentsPath = [Environment]::GetFolderPath('MyDocuments')
-$pwshProfile = Join-Path $documentsPath "PowerShell\Microsoft.PowerShell_profile.ps1"
-if ((Test-Path $pwshProfile) -and ((Get-Content $pwshProfile -Raw) -match "oh-my-posh init pwsh")) {
-    Pass "Oh My Posh presente no profile do PowerShell 7"
+$cmdAutoRun = (Get-ItemProperty "HKCU:\Software\Microsoft\Command Processor" -Name AutoRun -ErrorAction SilentlyContinue).AutoRun
+if ($cmdAutoRun -match "clink") {
+    Pass "Clink configurado no autorun do cmd"
 } else {
-    Fail "Oh My Posh nao encontrado no profile do PowerShell 7: $pwshProfile"
+    Fail "Clink nao encontrado no autorun do cmd"
+}
+
+$clinkPrompt = Join-Path $env:LOCALAPPDATA "clink\prompt.lua"
+if (Test-Path $clinkPrompt) {
+    Pass "Prompt do Clink presente: $clinkPrompt"
+} else {
+    Fail "Prompt do Clink nao encontrado: $clinkPrompt"
+}
+
+$clinkCompletions = Join-Path $env:LOCALAPPDATA "clink\completions\git.lua"
+if (Test-Path $clinkCompletions) {
+    Pass "clink-completions presente em $(Split-Path -Parent $clinkCompletions)"
+} else {
+    Fail "clink-completions nao encontrado: $(Split-Path -Parent $clinkCompletions)"
+}
+
+$vscodeSettings = Join-Path $env:APPDATA "Code\User\settings.json"
+if ((Test-Path $vscodeSettings) -and ((Get-Content $vscodeSettings -Raw) -match '"terminal\.integrated\.defaultProfile\.windows"\s*:\s*"Command Prompt"')) {
+    Pass "VS Code abre o terminal integrado no cmd"
+} else {
+    Fail "VS Code nao esta com o cmd como terminal padrao: $vscodeSettings"
+}
+
+$wtSettings = Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+if ((Test-Path $wtSettings) -and ((Get-Content $wtSettings -Raw) -match '"defaultProfile"\s*:\s*"\{0caa0dad-35be-5f56-a8ff-afceeeaa6101\}"')) {
+    Pass "Windows Terminal abre no Prompt de Comando por padrao"
+} else {
+    Fail "Windows Terminal nao esta com o cmd como perfil padrao: $wtSettings"
 }
 
 Write-Host ""

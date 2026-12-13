@@ -58,7 +58,7 @@ WITH_DBS=true ./tests/validate-wsl.sh
 
 A ideia deste ambiente e separar bem os papeis:
 
-- Windows: ambiente de desenvolvimento geral — Java 21, Node.js, Python, Go, apps graficos (VS Code, DBeaver, MongoDB Compass, navegador) e Oh My Posh
+- Windows: ambiente de desenvolvimento geral — Java 21, Node.js, Python, Go, apps graficos (VS Code, DBeaver, MongoDB Compass, navegador) e cmd com Clink
 - WSL/Ubuntu: ambiente isolado e dedicado especificamente ao projeto DataViva, com Java 11
 
 Isso evita mistura de ferramentas Windows com ferramentas Linux e deixa o fluxo mais previsivel.
@@ -93,6 +93,7 @@ O setup automatico do Windows instala e configura:
 - PowerShell 7
 - Git
 - GitHub CLI
+- Claude Code
 - Brave
 - Docker Desktop
 - PowerToys
@@ -101,7 +102,8 @@ O setup automatico do Windows instala e configura:
 - TrafficMonitor
 - HWiNFO
 - GlazeWM
-- Oh My Posh
+- Clink no cmd, com prompt estilo zsh (pasta atual + branch do git) e autocompletar do clink-completions (git, npm, pip, yarn, nvm, ssh, kubectl, dotnet...)
+- Prompt de Comando como perfil padrao do Windows Terminal e terminal padrao do VS Code no Windows
 - Java 21, Node.js, Python e Go (via `-InstallDevRuntimes`)
 - perfil compartilhado do Claude Code (`claude-code/apply-profile.ps1`)
 
@@ -189,8 +191,7 @@ Parametros principais:
 - `-InstallGamingApps $false`: pula Steam, Discord, Stremio, VLC e runtimes de jogos
 - `-InstallDevGuiApps $false`: pula apps graficos de desenvolvimento
 - `-InstallDevRuntimes $false`: pula Java 21, Node.js, Python e Go (o Windows deixa de ser o ambiente de dev geral)
-- `-InstallOhMyPosh $false`: pula Oh My Posh no PowerShell
-- `-OhMyPoshTheme <nome>`: troca o tema do Oh My Posh (default `jandedobbeleer`)
+- `-InstallClink $false`: pula o Clink, o prompt e o autocompletar do cmd, e nao troca o terminal padrao do Windows Terminal nem do VS Code
 - `-InstallWindowManager $false`: pula GlazeWM
 - `-InstallSparkTools $true`: instala Spark no WSL via tarball Apache e configura Spark/Hadoop winutils no Windows
 - `-InstallSparkTools $false`: pula Spark e winutils

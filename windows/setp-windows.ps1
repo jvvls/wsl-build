@@ -11,8 +11,7 @@ param(
     [bool]$InstallGamingApps = $true,
     [bool]$InstallDevGuiApps = $true,
     [bool]$InstallDevRuntimes = $true,
-    [bool]$InstallOhMyPosh = $true,
-    [string]$OhMyPoshTheme = "jandedobbeleer",
+    [bool]$InstallClink = $true,
     [bool]$InstallWindowManager = $true,
     [bool]$InstallSparkTools = $true,
     [object]$ConfigureWsl = $null,
@@ -256,8 +255,7 @@ function Register-ResumeAfterReboot {
     $args += "-ConfigureWsl `$$ConfigureWsl"
     $args += "-InstallSparkTools `$$InstallSparkTools"
     $args += "-InstallDevRuntimes `$$InstallDevRuntimes"
-    $args += "-InstallOhMyPosh `$$InstallOhMyPosh"
-    $args += "-OhMyPoshTheme `"$OhMyPoshTheme`""
+    $args += "-InstallClink `$$InstallClink"
     if ($AutoReboot) { $args += "-AutoReboot `$true" }
 
     $cmd = "powershell.exe " + ($args -join " ")
@@ -431,58 +429,135 @@ function Install-WingetPackage {
     return $false
 }
 
-function Set-ProfileBlock {
-    param(
-        [string]$ProfilePath,
-        [string]$Marker,
-        [string]$Content
-    )
-
-    $profileDir = Split-Path -Parent $ProfilePath
-    if (-not (Test-Path $profileDir)) {
-        New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
-    }
-    if (-not (Test-Path $ProfilePath)) {
-        New-Item -ItemType File -Force -Path $ProfilePath | Out-Null
-    }
-
-    $existing = Get-Content -Path $ProfilePath -Raw -ErrorAction SilentlyContinue
-    if ($null -eq $existing) { $existing = "" }
-
-    $startMarker = "# >>> $Marker"
-    $endMarker = "# <<< $Marker"
-
-    $startRx = "(?m)^" + [regex]::Escape($startMarker) + "\s*$"
-    $endRx   = "(?m)^" + [regex]::Escape($endMarker) + "\s*$"
-
-    if ($existing -match $startRx) {
-        $pattern = "(?s)" + $startRx + ".*?" + $endRx
-        $replacement = "$startMarker`n$Content`n$endMarker"
-        $updated = [regex]::Replace($existing, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $replacement })
-        Set-Content -Path $ProfilePath -Value $updated -Encoding UTF8 -NoNewline
-    } else {
-        Add-Content -Path $ProfilePath -Value "`n$startMarker`n$Content`n$endMarker`n" -Encoding UTF8
-    }
-}
-
-function Configure-OhMyPosh {
-    if (-not $InstallOhMyPosh) {
-        Write-Warn "Oh My Posh desativado por parametro."
+function Configure-Clink {
+    if (-not $InstallClink) {
+        Write-Warn "Clink desativado por parametro."
         return
     }
 
-    Write-Section "Configurando Oh My Posh"
+    Write-Section "Configurando cmd + Clink"
 
-    $ohMyPoshLine = "oh-my-posh init pwsh --config `"`$env:POSH_THEMES_PATH\$OhMyPoshTheme.omp.json`" | Invoke-Expression"
+    # Autorun: Clink carrega sozinho em todo cmd.exe do usuario.
+    $clinkBat = Join-Path ${env:ProgramFiles(x86)} "clink\clink.bat"
+    if (-not (Test-Path $clinkBat)) { $clinkBat = Join-Path $env:ProgramFiles "clink\clink.bat" }
+    if (Test-Path $clinkBat) {
+        Invoke-Safely "Ativar autorun do Clink no cmd" {
+            & $clinkBat autorun install | Out-Null
+        }
+    } else {
+        Write-Warn "clink.bat nao encontrado; autorun do Clink nao configurado."
+    }
 
-    $documentsPath = [Environment]::GetFolderPath('MyDocuments')
-    $pwshProfile = Join-Path $documentsPath "PowerShell\Microsoft.PowerShell_profile.ps1"
-    $winPsProfile = Join-Path $documentsPath "WindowsPowerShell\Microsoft.PowerShell_profile.ps1"
+    # Prompt estilo zsh (robbyrussell): pasta atual + branch do git.
+    $clinkProfile = Join-Path $env:LOCALAPPDATA "clink"
+    New-Item -ItemType Directory -Force -Path $clinkProfile | Out-Null
+    $promptLua = @'
+-- JAL DEV SETUP - prompt estilo zsh: -> pasta git:(branch)
+local ESC = "\27["
+local green, cyan, blue, red, reset =
+    ESC.."1;32m", ESC.."1;36m", ESC.."1;34m", ESC.."1;31m", ESC.."0m"
+local ARROW = "\226\158\156"
 
-    Set-ProfileBlock -ProfilePath $pwshProfile -Marker "JAL DEV SETUP - OH MY POSH" -Content $ohMyPoshLine
-    Set-ProfileBlock -ProfilePath $winPsProfile -Marker "JAL DEV SETUP - OH MY POSH" -Content $ohMyPoshLine
+local function git_branch()
+    local dir = os.getcwd()
+    while dir do
+        local head = io.open(dir.."\\.git\\HEAD", "r")
+        if head then
+            local line = head:read("*l") or ""
+            head:close()
+            return line:match("ref: refs/heads/(.+)") or line:sub(1, 7)
+        end
+        local parent = dir:match("^(.*)\\[^\\]+$")
+        if not parent or parent == dir then break end
+        dir = parent
+    end
+end
 
-    Write-Ok "Oh My Posh configurado com tema '$OhMyPoshTheme' em $pwshProfile e $winPsProfile"
+local p = clink.promptfilter(50)
+function p:filter(prompt)
+    local cwd = os.getcwd()
+    local folder = cwd:match("([^\\]+)\\?$") or cwd
+    if cwd == os.getenv("USERPROFILE") then folder = "~" end
+
+    local out = green..ARROW.."  "..cyan..folder..reset
+    local branch = git_branch()
+    if branch then
+        out = out.." "..blue.."git:("..red..branch..blue..")"..reset
+    end
+    return out.." "
+end
+'@
+    # Sem BOM: o Lua do Clink nao aceita BOM no inicio do script.
+    [IO.File]::WriteAllText((Join-Path $clinkProfile "prompt.lua"), $promptLua, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Ok "Prompt do Clink salvo em $clinkProfile\prompt.lua"
+
+    # Autocompletar de subcomandos/flags (git, npm, pip, yarn, nvm, ssh, kubectl, dotnet...).
+    $clinkCompletionsVersion = "0.6.9"
+    $clinkCompletionsUrl = "https://github.com/vladimir-kotikov/clink-completions/archive/refs/tags/v$clinkCompletionsVersion.zip"
+    $clinkCompletionsDir = Join-Path $clinkProfile "completions"
+    Invoke-Safely "Instalar clink-completions v$clinkCompletionsVersion" {
+        $tmpZip = Join-Path $env:TEMP "clink-completions-$clinkCompletionsVersion.zip"
+        $tmpDir = Join-Path $env:TEMP ("clink-completions-" + [Guid]::NewGuid().ToString("N"))
+        try {
+            Invoke-WebRequest -Uri $clinkCompletionsUrl -OutFile $tmpZip -UseBasicParsing
+            Expand-Archive -Path $tmpZip -DestinationPath $tmpDir -Force
+            $extracted = Get-ChildItem -Path $tmpDir -Directory | Select-Object -First 1
+            if (-not $extracted) { throw "zip do clink-completions veio vazio" }
+            if (Test-Path $clinkCompletionsDir) { Remove-Item -Recurse -Force $clinkCompletionsDir }
+            Copy-Item -Recurse -Path $extracted.FullName -Destination $clinkCompletionsDir
+        } finally {
+            Remove-Item -Force $tmpZip -ErrorAction SilentlyContinue
+            Remove-Item -Recurse -Force $tmpDir -ErrorAction SilentlyContinue
+        }
+        if (Test-Path $clinkBat) {
+            & $clinkBat installscripts $clinkCompletionsDir | Out-Null
+        }
+    }
+    Write-Ok "clink-completions instalado em $clinkCompletionsDir"
+
+    # VS Code (Windows) abre o terminal integrado no cmd, que ja carrega o Clink.
+    $vscodeSettings = Join-Path $env:APPDATA "Code\User\settings.json"
+    Invoke-Safely "Definir cmd como terminal padrao do VS Code" {
+        $vscodeDir = Split-Path -Parent $vscodeSettings
+        New-Item -ItemType Directory -Force -Path $vscodeDir | Out-Null
+        $vsKey = '"terminal.integrated.defaultProfile.windows"'
+        if (Test-Path $vscodeSettings) {
+            $vsJson = [IO.File]::ReadAllText($vscodeSettings)
+            if ($vsJson -match ([regex]::Escape($vsKey) + '\s*:')) {
+                $vsJson = [regex]::Replace($vsJson, [regex]::Escape($vsKey) + '\s*:\s*"[^"]*"', "$vsKey`: `"Command Prompt`"")
+            } elseif ($vsJson -match '^\s*(\{\s*\})?\s*$') {
+                $vsJson = "{`n    $vsKey`: `"Command Prompt`"`n}`n"
+            } else {
+                $vsJson = $vsJson -replace '^\s*\{', "{`n    $vsKey`: `"Command Prompt`","
+            }
+        } else {
+            $vsJson = "{`n    $vsKey`: `"Command Prompt`"`n}`n"
+        }
+        [IO.File]::WriteAllText($vscodeSettings, $vsJson, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    Write-Ok "VS Code configurado para abrir o terminal no cmd"
+
+    # Windows Terminal abre no Prompt de Comando por padrao.
+    $cmdProfileGuid = "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}"
+    $wtSettings = Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+    Invoke-Safely "Definir cmd como perfil padrao do Windows Terminal" {
+        $wtDir = Split-Path -Parent $wtSettings
+        New-Item -ItemType Directory -Force -Path $wtDir | Out-Null
+        if (Test-Path $wtSettings) {
+            $json = [IO.File]::ReadAllText($wtSettings)
+            if ($json -match '"defaultProfile"\s*:') {
+                $json = [regex]::Replace($json, '"defaultProfile"\s*:\s*"[^"]*"', "`"defaultProfile`": `"$cmdProfileGuid`"")
+            } elseif ($json -match '^\s*(\{\s*\})?\s*$') {
+                $json = "{`n    `"defaultProfile`": `"$cmdProfileGuid`"`n}`n"
+            } else {
+                $json = $json -replace '^\s*\{', "{`n    `"defaultProfile`": `"$cmdProfileGuid`","
+            }
+        } else {
+            $json = "{`n    `"defaultProfile`": `"$cmdProfileGuid`"`n}`n"
+        }
+        [IO.File]::WriteAllText($wtSettings, $json, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    Write-Ok "Windows Terminal configurado para abrir no Prompt de Comando"
 }
 
 function Create-RestorePointSafe {
@@ -510,6 +585,7 @@ function Install-Packages {
         @{ Name = "PowerShell 7"; Ids = @("Microsoft.PowerShell"); Silent = $true },
         @{ Name = "Git"; Ids = @("Git.Git"); Silent = $true },
         @{ Name = "GitHub CLI"; Ids = @("GitHub.cli"); Silent = $true },
+        @{ Name = "Claude Code"; Ids = @("Anthropic.ClaudeCode"); Silent = $true },
         @{ Name = "Brave"; Ids = @("Brave.Brave", "BraveSoftware.BraveBrowser"); Silent = $true },
         @{ Name = "PowerToys"; Ids = @("Microsoft.PowerToys"); Silent = $true },
         @{ Name = "AutoHotkey v2"; Ids = @("AutoHotkey.AutoHotkey"); Silent = $true },
@@ -536,9 +612,9 @@ function Install-Packages {
         )
     }
 
-    if ($InstallOhMyPosh) {
+    if ($InstallClink) {
         $packages += @(
-            @{ Name = "Oh My Posh"; Ids = @("JanDeDobbeleer.OhMyPosh"); Silent = $true }
+            @{ Name = "Clink"; Ids = @("chrisant996.Clink"); Silent = $true }
         )
     }
 
@@ -1285,7 +1361,7 @@ Install-Packages
 Install-SparkWinutils
 Apply-ManualSafeDebloat
 Apply-Win11DebloatSafeFlags
-Configure-OhMyPosh
+Configure-Clink
 Configure-Git
 Clone-Dotfiles
 Configure-AutoHotkey
