@@ -138,6 +138,8 @@ assert_file_contains "$WINDOWS_PS1" 'function Configure-Clink' "Windows tem func
 assert_file_matches "$WINDOWS_PS1" '^Configure-Clink$' "Windows chama Configure-Clink no fluxo principal"
 assert_file_contains "$WINDOWS_PS1" 'chrisant996.Clink' "Windows instala Clink via winget"
 assert_file_contains "$WINDOWS_PS1" 'Anthropic.ClaudeCode' "Windows instala Claude Code via winget"
+assert_file_contains "$WINDOWS_PS1" '#w::{' "Windows cria hotkey Win+W para encerrar o programa ativo"
+assert_file_contains "$WINDOWS_PS1" '$shortcut.TargetPath = $ahkExePath' "Windows aponta o atalho de inicializacao para o executavel do AutoHotkey"
 assert_file_contains "$WINDOWS_PS1" 'autorun install' "Windows ativa autorun do Clink no cmd"
 assert_file_contains "$WINDOWS_PS1" 'clink.promptfilter' "Windows cria prompt do Clink com pasta e branch"
 assert_file_contains "$WINDOWS_PS1" '{0caa0dad-35be-5f56-a8ff-afceeeaa6101}' "Windows define cmd como perfil padrao do Windows Terminal"

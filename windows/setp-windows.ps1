@@ -936,6 +936,18 @@ CapsLock & x::{
     }
 }
 
+; Win + W: mata o programa da janela ativa (substitui o atalho de Widgets).
+; No Explorer/area de trabalho so fecha a janela, para nao derrubar a barra de tarefas.
+#w::{
+    try {
+        if (WinGetProcessName("A") = "explorer.exe") {
+            WinClose "A"
+            return
+        }
+        ProcessClose WinGetPID("A")
+    }
+}
+
 ; Recarrega este arquivo.
 CapsLock & r::Reload
 
@@ -945,25 +957,26 @@ CapsLock & o::Run A_UserProfile "\dev-setup\windows"
 
     Set-Content -Path $ahkFile -Value $ahkContent -Encoding UTF8
 
-    $ahkExe = Get-ChildItem "$env:ProgramFiles\AutoHotkey" -Filter "AutoHotkey*.exe" -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match "64|AutoHotkey.exe" } |
-        Select-Object -First 1
-
-    if (-not $ahkExe) {
-        $ahkExe = Get-Command AutoHotkey.exe -ErrorAction SilentlyContinue
+    # Caminho completo do AutoHotkey v2 (sem as variantes _UIA, que exigem instalacao assinada).
+    $ahkExePath = Join-Path $env:ProgramFiles "AutoHotkey\v2\AutoHotkey64.exe"
+    if (-not (Test-Path $ahkExePath)) {
+        $found = Get-ChildItem "$env:ProgramFiles\AutoHotkey" -Filter "AutoHotkey*.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch "_UIA" } |
+            Sort-Object { if ($_.Name -match "64") { 0 } else { 1 } } |
+            Select-Object -First 1
+        $ahkExePath = if ($found) { $found.FullName } else { (Get-Command AutoHotkey.exe -ErrorAction SilentlyContinue).Source }
     }
 
-    if ($ahkExe) {
+    if ($ahkExePath -and (Test-Path $ahkExePath)) {
         $startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\jal-hotkeys.lnk"
         $wsh = New-Object -ComObject WScript.Shell
         $shortcut = $wsh.CreateShortcut($startup)
-        $shortcut.TargetPath = $ahkExe.Source
-        if (-not $shortcut.TargetPath) { $shortcut.TargetPath = $ahkExe.FullName }
+        $shortcut.TargetPath = $ahkExePath
         $shortcut.Arguments = "`"$ahkFile`""
         $shortcut.WorkingDirectory = $AhkDir
         $shortcut.Save()
 
-        Start-Process $shortcut.TargetPath -ArgumentList "`"$ahkFile`""
+        Start-Process $ahkExePath -ArgumentList "`"$ahkFile`""
         Write-Ok "AutoHotkey configurado e iniciado."
     } else {
         Write-Warn "AutoHotkey exe não encontrado. O arquivo foi criado em $ahkFile."

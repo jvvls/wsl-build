@@ -272,6 +272,8 @@ O setup configura dois grupos de atalhos:
 | `CapsLock + p` | abre PowerShell |
 | `CapsLock + q` | fecha a janela ativa |
 | `CapsLock + x` | encerra o processo da janela ativa |
+| `Win + W` | encerra o processo da janela ativa (no Explorer so fecha a janela; substitui o atalho de Widgets) |
+| `Win + 1..9` | atalho nativo do Windows: abre/alterna o programa daquela posicao da barra de tarefas |
 | `CapsLock + r` | recarrega o arquivo de hotkeys |
 | `CapsLock + o` | abre a pasta de configs do setup |
 
