@@ -84,11 +84,11 @@ function Read-YesNoChoice {
             "^(true|1|s|sim|y|yes)$" {
                 return $true
             }
-            "^(false|0|n|nao|não|no)$" {
+            "^(false|0|n|nao|n\u00e3o|no)$" {
                 return $false
             }
             default {
-                Write-Warn "Resposta inválida. Digite s ou n."
+                Write-Warn "Resposta invalida. Digite s ou n."
             }
         }
     }
@@ -105,7 +105,7 @@ function Test-NvidiaGpu {
             }
         }
     } catch {
-        Write-Warn "Não consegui consultar Win32_VideoController: $($_.Exception.Message)"
+        Write-Warn "Nao consegui consultar Win32_VideoController: $($_.Exception.Message)"
     }
 
     try {
@@ -119,7 +119,7 @@ function Test-NvidiaGpu {
             $detectedGpus += $device.Name
         }
     } catch {
-        Write-Warn "Não consegui consultar dispositivos PnP de vídeo: $($_.Exception.Message)"
+        Write-Warn "Nao consegui consultar dispositivos PnP de video: $($_.Exception.Message)"
     }
 
     $detectedGpus = @($detectedGpus | Where-Object { $_ } | Select-Object -Unique)
@@ -148,7 +148,7 @@ function Resolve-OptionalInstallChoices {
                 $script:InstallNvidiaTools = $true
                 break
             }
-            "^(false|0|n|nao|não|no)$" {
+            "^(false|0|n|nao|n\u00e3o|no)$" {
                 $script:InstallNvidiaTools = $false
                 break
             }
@@ -158,24 +158,24 @@ function Resolve-OptionalInstallChoices {
                 break
             }
             default {
-                throw "Valor inválido para -InstallNvidiaTools: $InstallNvidiaTools. Use `$true, `$false ou auto."
+                throw "Valor invalido para -InstallNvidiaTools: $InstallNvidiaTools. Use `$true, `$false ou auto."
             }
         }
     }
 
     if ($InstallNvidiaTools) {
-        Write-Ok "Ferramentas NVIDIA serão instaladas."
+        Write-Ok "Ferramentas NVIDIA serao instaladas."
     } else {
-        Write-Warn "Ferramentas NVIDIA serão puladas."
+        Write-Warn "Ferramentas NVIDIA serao puladas."
     }
 
     if ($null -eq $ConfigureWsl) {
         if (Test-CanPrompt) {
-            Write-Section "Configuração do WSL"
+            Write-Section "Configuracao do WSL"
             $script:ConfigureWsl = Read-YesNoChoice "Deseja habilitar e configurar o WSL agora?" $true
         } else {
             $script:ConfigureWsl = $true
-            Write-Warn "Não consegui perguntar sobre o WSL neste contexto. Vou manter o padrão e configurar o WSL. Use -ConfigureWsl `$false para pular."
+            Write-Warn "Nao consegui perguntar sobre o WSL neste contexto. Vou manter o padrao e configurar o WSL. Use -ConfigureWsl `$false para pular."
         }
     } elseif ($ConfigureWsl -is [bool]) {
         $script:ConfigureWsl = [bool]$ConfigureWsl
@@ -185,30 +185,30 @@ function Resolve-OptionalInstallChoices {
                 $script:ConfigureWsl = $true
                 break
             }
-            "^(false|0|n|nao|não|no)$" {
+            "^(false|0|n|nao|n\u00e3o|no)$" {
                 $script:ConfigureWsl = $false
                 break
             }
             "^(ask|prompt)$" {
                 if (Test-CanPrompt) {
-                    Write-Section "Configuração do WSL"
+                    Write-Section "Configuracao do WSL"
                     $script:ConfigureWsl = Read-YesNoChoice "Deseja habilitar e configurar o WSL agora?" $true
                 } else {
                     $script:ConfigureWsl = $true
-                    Write-Warn "Não consegui perguntar sobre o WSL neste contexto. Vou manter o padrão e configurar o WSL. Use -ConfigureWsl `$false para pular."
+                    Write-Warn "Nao consegui perguntar sobre o WSL neste contexto. Vou manter o padrao e configurar o WSL. Use -ConfigureWsl `$false para pular."
                 }
                 break
             }
             default {
-                throw "Valor inválido para -ConfigureWsl: $ConfigureWsl. Use `$true, `$false ou ask."
+                throw "Valor invalido para -ConfigureWsl: $ConfigureWsl. Use `$true, `$false ou ask."
             }
         }
     }
 
     if ($ConfigureWsl) {
-        Write-Ok "WSL será configurado."
+        Write-Ok "WSL sera configurado."
     } else {
-        Write-Warn "WSL será pulado."
+        Write-Warn "WSL sera pulado."
     }
 }
 
@@ -239,7 +239,7 @@ function Test-RebootPending {
 function Register-ResumeAfterReboot {
     $scriptPath = $PSCommandPath
     if (-not $scriptPath) {
-        Write-Warn "Não consegui registrar continuação automática porque o script não está salvo em arquivo."
+        Write-Warn "Nao consegui registrar continuacao automatica porque o script nao esta salvo em arquivo."
         return
     }
 
@@ -266,7 +266,7 @@ function Register-ResumeAfterReboot {
         -PropertyType String `
         -Force | Out-Null
 
-    Write-Ok "Continuação pós-reboot registrada em RunOnce."
+    Write-Ok "Continuacao pos-reboot registrada em RunOnce."
 }
 
 function Set-Dword {
@@ -347,11 +347,11 @@ function Ensure-Winget {
         return $true
     }
 
-    Write-Warn "WinGet não encontrado. Tentando registrar App Installer."
+    Write-Warn "WinGet nao encontrado. Tentando registrar App Installer."
     try {
         Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe
     } catch {
-        Write-Warn "Não consegui registrar App Installer automaticamente."
+        Write-Warn "Nao consegui registrar App Installer automaticamente."
     }
 
     $winget = Get-Command winget -ErrorAction SilentlyContinue
@@ -360,7 +360,7 @@ function Ensure-Winget {
         return $true
     }
 
-    Write-Fail "WinGet ainda não está disponível. Abra a Microsoft Store, atualize 'App Installer' e rode de novo."
+    Write-Fail "WinGet ainda nao esta disponivel. Abra a Microsoft Store, atualize 'App Installer' e rode de novo."
     return $false
 }
 
@@ -381,7 +381,7 @@ function Install-WingetPackage {
 
             $installedOutput = & winget @listArgs 2>$null | Out-String
             if ($installedOutput -match [regex]::Escape($id)) {
-                Write-Ok "$Name já instalado ($id)."
+                Write-Ok "$Name ja instalado ($id)."
                 return $true
             }
         } catch {}
@@ -425,7 +425,7 @@ function Install-WingetPackage {
         Write-Warn "$Name falhou com ID $id."
     }
 
-    Write-Warn "$Name não foi instalado."
+    Write-Warn "$Name nao foi instalado."
     return $false
 }
 
@@ -561,7 +561,7 @@ end
 }
 
 function Create-RestorePointSafe {
-    Write-Section "Criando ponto de restauração"
+    Write-Section "Criando ponto de restauracao"
 
     Invoke-Safely "Habilitar System Restore no disco do sistema" {
         Enable-ComputerRestore -Drive "$env:SystemDrive\" | Out-Null
@@ -667,7 +667,7 @@ function Add-MachinePathEntry {
         Select-Object -First 1
 
     if ($alreadyExists) {
-        Write-Ok "PATH do sistema já contém $Entry"
+        Write-Ok "PATH do sistema ja contem $Entry"
         return
     }
 
@@ -678,7 +678,7 @@ function Add-MachinePathEntry {
 
 function Install-SparkWinutils {
     if (-not $InstallSparkTools) {
-        Write-Warn "Ferramentas Spark/Hadoop para Windows puladas por parâmetro."
+        Write-Warn "Ferramentas Spark/Hadoop para Windows puladas por parametro."
         return
     }
 
@@ -724,7 +724,7 @@ function Install-SparkWinutils {
         $target = Join-Path $hadoopBin $file
 
         if (Test-Path $target) {
-            Write-Ok "$file já existe em $hadoopBin"
+            Write-Ok "$file ja existe em $hadoopBin"
             continue
         }
 
@@ -808,7 +808,7 @@ function Apply-ManualSafeDebloat {
             if (Test-Path $oneDriveSetup2) { & $oneDriveSetup2 /uninstall }
         }
     } else {
-        Write-Warn "OneDrive não foi removido por padrão para evitar perda/confusão com pastas sincronizadas."
+        Write-Warn "OneDrive nao foi removido por padrao para evitar perda/confusao com pastas sincronizadas."
     }
 
     Set-Dword "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent" "DisableWindowsConsumerFeatures" 1
@@ -825,7 +825,7 @@ function Apply-ManualSafeDebloat {
 
 function Apply-Win11DebloatSafeFlags {
     if (-not $UseWin11Debloat) {
-        Write-Warn "Win11Debloat desativado por parâmetro."
+        Write-Warn "Win11Debloat desativado por parametro."
         return
     }
 
@@ -890,7 +890,7 @@ function Apply-Win11DebloatSafeFlags {
 }
 
 function Configure-Git {
-    Write-Section "Configurando Git básico"
+    Write-Section "Configurando Git basico"
 
     Invoke-Safely "Configurar Git defaults" {
         git config --global init.defaultBranch main
@@ -899,7 +899,7 @@ function Configure-Git {
         git config --global credential.helper manager
     }
 
-    Write-Warn "Nome/email do Git não foram fixados aqui. Configure depois com:"
+    Write-Warn "Nome/email do Git nao foram fixados aqui. Configure depois com:"
     Write-Host 'git config --global user.name "Seu Nome"'
     Write-Host 'git config --global user.email "seu@email.com"'
 }
@@ -916,7 +916,7 @@ function Configure-AutoHotkey {
 SetCapsLockState "AlwaysOff"
 
 ; CapsLock vira uma tecla "leader".
-; CapsLock + tecla = ação.
+; CapsLock + tecla = acao.
 
 CapsLock & t::Run "wt.exe"
 CapsLock & b::Run "brave.exe"
@@ -979,7 +979,7 @@ CapsLock & o::Run A_UserProfile "\dev-setup\windows"
         Start-Process $ahkExePath -ArgumentList "`"$ahkFile`""
         Write-Ok "AutoHotkey configurado e iniciado."
     } else {
-        Write-Warn "AutoHotkey exe não encontrado. O arquivo foi criado em $ahkFile."
+        Write-Warn "AutoHotkey exe nao encontrado. O arquivo foi criado em $ahkFile."
     }
 }
 
@@ -1242,14 +1242,14 @@ function Enable-WslFeatures {
         dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
     }
 
-    Invoke-Safely "Definir WSL2 como padrão" {
+    Invoke-Safely "Definir WSL2 como padrao" {
         wsl --set-default-version 2
     }
 
     Invoke-Safely "Instalar distro $WslDistro" {
         $installed = wsl -l -q | Out-String
         if ($installed -match $WslDistro) {
-            Write-Ok "$WslDistro já instalada."
+            Write-Ok "$WslDistro ja instalada."
         } else {
             wsl --install -d $WslDistro --no-launch
         }
@@ -1270,19 +1270,19 @@ function Configure-WslDistro {
 
     $installed = wsl -l -q | Out-String
     if ($installed -notmatch $WslDistro) {
-        Write-Warn "$WslDistro não parece instalada ainda. Pode ser necessário reiniciar."
+        Write-Warn "$WslDistro nao parece instalada ainda. Pode ser necessario reiniciar."
         return
     }
 
-    Invoke-Safely "Preparar usuário Linux $safeUser" {
+    Invoke-Safely "Preparar usuario Linux $safeUser" {
         wsl -d $WslDistro -u root -- bash -lc "apt-get update && apt-get install -y sudo curl ca-certificates git"
         Assert-NativeSuccess "Instalar pacotes base na distro WSL"
         wsl -d $WslDistro -u root -- bash -lc "id -u $safeUser >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo $safeUser"
-        Assert-NativeSuccess "Criar usuário Linux $safeUser"
+        Assert-NativeSuccess "Criar usuario Linux $safeUser"
         wsl -d $WslDistro -u root -- bash -lc "echo '$safeUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/$safeUser-bootstrap && chmod 440 /etc/sudoers.d/$safeUser-bootstrap"
-        Assert-NativeSuccess "Criar sudo temporário para bootstrap de $safeUser"
+        Assert-NativeSuccess "Criar sudo temporario para bootstrap de $safeUser"
         wsl -d $WslDistro -u root -- bash -lc "printf '[boot]\nsystemd=true\n\n[interop]\nenabled=true\nappendWindowsPath=false\n\n[user]\ndefault=$safeUser\n' > /etc/wsl.conf"
-        Assert-NativeSuccess "Configurar systemd, isolamento de PATH e usuário padrão do WSL"
+        Assert-NativeSuccess "Configurar systemd, isolamento de PATH e usuario padrao do WSL"
         wsl --terminate $WslDistro
         Assert-NativeSuccess "Reiniciar distro WSL"
     }
@@ -1305,13 +1305,13 @@ function Configure-WslDistro {
                 Assert-NativeSuccess "Rodar setup Linux no WSL"
             } finally {
                 wsl -d $WslDistro -u root -- bash -lc "rm -f /etc/sudoers.d/$safeUser-bootstrap"
-                Assert-NativeSuccess "Remover sudo temporário de $safeUser"
+                Assert-NativeSuccess "Remover sudo temporario de $safeUser"
             }
         }
     } else {
-        Invoke-Safely "Remover sudo temporário de $safeUser" {
+        Invoke-Safely "Remover sudo temporario de $safeUser" {
             wsl -d $WslDistro -u root -- bash -lc "rm -f /etc/sudoers.d/$safeUser-bootstrap"
-            Assert-NativeSuccess "Remover sudo temporário de $safeUser"
+            Assert-NativeSuccess "Remover sudo temporario de $safeUser"
         }
         Write-Warn "WslSetupUrl vazio. Pulando seu setup WSL."
         Write-Host "Depois rode algo tipo:"
@@ -1335,7 +1335,7 @@ function Final-Cleanup {
     Write-Ok "Setup finalizado."
     Write-Host "Log salvo em: $LogFile"
     Write-Host ""
-    Write-Warn "Coisas que talvez precisem de ação manual:"
+    Write-Warn "Coisas que talvez precisem de acao manual:"
     Write-Host "1. Login no GitHub: gh auth login"
     Write-Host "2. Steam/Discord/Stremio: login manual"
     if ($InstallNvidiaTools) {
@@ -1343,7 +1343,7 @@ function Final-Cleanup {
     } else {
         Write-Host "3. NVIDIA: ferramentas puladas; rode novamente com -InstallNvidiaTools `$true se quiser instalar."
     }
-    Write-Host "4. Docker Desktop pode pedir logout/reboot para habilitar integração WSL."
+    Write-Host "4. Docker Desktop pode pedir logout/reboot para habilitar integracao WSL."
     if ($ConfigureWsl) {
         Write-Host "5. Se o WSL pediu reboot, rode o script de novo ou deixe o RunOnce continuar."
     } else {
@@ -1366,7 +1366,7 @@ if (-not (Test-IsAdmin)) {
 Create-RestorePointSafe
 
 if (-not (Ensure-Winget)) {
-    throw "Winget não está disponível. Instale o Winget (App Installer) e rode novamente."
+    throw "Winget nao esta disponivel. Instale o Winget (App Installer) e rode novamente."
 }
 
 Resolve-OptionalInstallChoices
@@ -1402,14 +1402,14 @@ Invoke-Safely "Aplicar perfil Claude Code" {
     if ($claudeCodeApplier -and (Test-Path $claudeCodeApplier)) {
         & $claudeCodeApplier
     } else {
-        Write-Warn "claude-code/apply-profile.ps1 nao encontrado (nem localmente, nem via clone) — pulando."
+        Write-Warn "claude-code/apply-profile.ps1 nao encontrado (nem localmente, nem via clone) - pulando."
     }
 }
 
 Enable-WslFeatures
 
 if (Test-RebootPending -and -not $ContinueAfterReboot) {
-    Write-Section "Reboot necessário"
+    Write-Section "Reboot necessario"
 
     Register-ResumeAfterReboot
 
@@ -1419,8 +1419,8 @@ if (Test-RebootPending -and -not $ContinueAfterReboot) {
         Restart-Computer -Force
         return
     } else {
-        Write-Warn "O Windows pediu reboot. A continuação foi registrada em RunOnce."
-        Write-Host "Reinicie o PC e o script tentará continuar automaticamente."
+        Write-Warn "O Windows pediu reboot. A continuacao foi registrada em RunOnce."
+        Write-Host "Reinicie o PC e o script tentara continuar automaticamente."
         return
     }
 }

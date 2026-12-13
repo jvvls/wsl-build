@@ -66,6 +66,16 @@ assert_file_not_contains() {
   fi
 }
 
+# Caminho que o pwsh entende: no Git Bash do Windows, /c/... vira C:\...;
+# no Linux/WSL o caminho segue igual.
+ps_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
+
 bash -n "$INSTALL_SH"
 ok "install.sh tem sintaxe Bash valida"
 
@@ -80,13 +90,23 @@ assert_file_contains "$DATAVIVA_SETUP_SH" 'require_tools' "dataviva-setup.sh val
 assert_file_contains "$DATAVIVA_SETUP_SH" 'pip install -e "$core_dir"' "dataviva-setup.sh instala o core em modo editavel"
 
 if command -v pwsh >/dev/null 2>&1; then
-  pwsh -NoProfile -Command "\$null = [System.Management.Automation.Language.Parser]::ParseFile('$WINDOWS_PS1', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
+  pwsh -NoProfile -Command "\$errors = \$null; \$null = [System.Management.Automation.Language.Parser]::ParseFile('$(ps_path "$WINDOWS_PS1")', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
   ok "setp-windows.ps1 tem sintaxe PowerShell valida"
-  pwsh -NoProfile -Command "\$null = [System.Management.Automation.Language.Parser]::ParseFile('$VALIDATE_WINDOWS_PS1', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
+  pwsh -NoProfile -Command "\$errors = \$null; \$null = [System.Management.Automation.Language.Parser]::ParseFile('$(ps_path "$VALIDATE_WINDOWS_PS1")', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
   ok "validate-windows.ps1 tem sintaxe PowerShell valida"
 else
   skip "pwsh nao encontrado; validacao sintatica PowerShell pulada"
 fi
+
+# Sem BOM, o Windows PowerShell 5.1 le .ps1 como ANSI: qualquer caractere fora do
+# ASCII (acento, travessao) vira lixo e quebra o parse. Manter os scripts em ASCII puro.
+for ps1 in "$WINDOWS_PS1" "$VALIDATE_WINDOWS_PS1"; do
+  if LC_ALL=C grep -q $'[\x80-\xFF]' "$ps1"; then
+    fail "$(basename "$ps1") tem caracteres fora do ASCII (quebra no PowerShell 5.1)"
+  else
+    ok "$(basename "$ps1") so tem caracteres ASCII (compativel com PowerShell 5.1)"
+  fi
+done
 
 assert_file_contains "$INSTALL_SH" 'local wsl_default_user=""' "install.sh preserva usuario default do WSL"
 assert_file_contains "$INSTALL_SH" '[user]\ndefault=%s\n' "install.sh reescreve secao [user] quando existente"
@@ -227,7 +247,7 @@ assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install.sh | bash -s stable' "appl
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'claude install stable' "apply-profile.sh reforca o canal stable em instalacoes existentes"
 
 if command -v pwsh >/dev/null 2>&1; then
-  pwsh -NoProfile -Command "\$null = [System.Management.Automation.Language.Parser]::ParseFile('$CLAUDE_CODE_APPLY_PS1', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
+  pwsh -NoProfile -Command "\$errors = \$null; \$null = [System.Management.Automation.Language.Parser]::ParseFile('$(ps_path "$CLAUDE_CODE_APPLY_PS1")', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"
   ok "claude-code/apply-profile.ps1 tem sintaxe PowerShell valida"
 else
   skip "pwsh nao encontrado; validacao sintatica de apply-profile.ps1 pulada"
