@@ -52,19 +52,6 @@ function Backup-Settings {
     }
 }
 
-function Get-ResolvedClaudeHomePath {
-    return ($ClaudeHome -replace '\\', '/')
-}
-
-function Get-ResolvedNodeBin {
-    $cmd = Get-Command node -ErrorAction SilentlyContinue
-    if ($cmd) {
-        return ($cmd.Source -replace '\\', '/')
-    }
-    Write-ProfileWarn "node nao encontrado no PATH; {{NODE_BIN}} sera resolvido para 'node'"
-    return "node"
-}
-
 function Merge-Hashtable {
     param(
         [hashtable]$Existing,
@@ -89,17 +76,12 @@ function Apply-Settings {
         return
     }
 
-    $nodeBin = Get-ResolvedNodeBin
-    $claudeHomePath = Get-ResolvedClaudeHomePath
-
-    $rendered = (Get-Content -Path $templatePath -Raw) `
-        -replace [regex]::Escape("{{NODE_BIN}}"), $nodeBin `
-        -replace [regex]::Escape("{{CLAUDE_HOME}}"), $claudeHomePath
-
+    # Template portatil (node do PATH e $HOME/.claude): o mesmo settings.json serve ao WSL,
+    # que compartilha esta pasta via symlink.
     try {
-        $templateData = $rendered | ConvertFrom-Json -AsHashtable
+        $templateData = Get-Content -Path $templatePath -Raw | ConvertFrom-Json -AsHashtable
     } catch {
-        Write-ProfileWarn "settings.template.json renderizado nao e JSON valido; settings.json nao foi alterado"
+        Write-ProfileWarn "settings.template.json nao e JSON valido; settings.json nao foi alterado"
         return
     }
 

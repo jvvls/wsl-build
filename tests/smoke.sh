@@ -221,13 +221,12 @@ done
 assert_file_contains "$CLAUDE_CODE_DIR/plugins.manifest" "marketplace	claude-plugins-official" "plugins.manifest lista marketplace claude-plugins-official"
 assert_file_contains "$CLAUDE_CODE_DIR/plugins.manifest" "plugin	superpowers@claude-plugins-official" "plugins.manifest lista plugin superpowers"
 
-assert_file_contains "$CLAUDE_CODE_DIR/settings.template.json" '{{NODE_BIN}}' "settings.template.json usa placeholder NODE_BIN"
-assert_file_contains "$CLAUDE_CODE_DIR/settings.template.json" '{{CLAUDE_HOME}}' "settings.template.json usa placeholder CLAUDE_HOME"
+assert_file_contains "$CLAUDE_CODE_DIR/settings.template.json" '$HOME/.claude/hooks' "settings.template.json aponta hooks via \$HOME/.claude (portatil entre Windows e WSL)"
 
-if grep -qE '/var/home/linuxbrew|/home/jal/.claude/hooks|"enabledPlugins"|"extraKnownMarketplaces"' "$CLAUDE_CODE_DIR/settings.template.json"; then
-  fail "settings.template.json contem path hardcoded ou chave local desta maquina"
+if grep -qE '/var/home/linuxbrew|/home/jal/.claude/hooks|[A-Za-z]:[/\\]|\{\{|"enabledPlugins"|"extraKnownMarketplaces"' "$CLAUDE_CODE_DIR/settings.template.json"; then
+  fail "settings.template.json contem path absoluto, placeholder ou chave local desta maquina"
 else
-  ok "settings.template.json nao vaza paths/chaves locais desta maquina"
+  ok "settings.template.json nao tem paths absolutos nem chaves locais (portatil entre Windows e WSL)"
 fi
 
 if command -v jq >/dev/null 2>&1; then
@@ -245,6 +244,36 @@ assert_file_contains "$CLAUDE_CODE_APPLY_SH" '.[0] * .[1]' "apply-profile.sh mes
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install_claude_cli()' "apply-profile.sh instala/atualiza o Claude Code CLI"
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'install.sh | bash -s stable' "apply-profile.sh instala o Claude Code CLI pinado no canal stable"
 assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'claude install stable' "apply-profile.sh reforca o canal stable em instalacoes existentes"
+assert_file_contains "$CLAUDE_CODE_APPLY_SH" 'link_windows_profile()' "apply-profile.sh compartilha ~/.claude com o perfil do Windows"
+
+# Funcional: HOME e Windows falsos num diretorio temporario.
+link_tmp="$(mktemp -d)"
+link_out="$(
+  export HOME="$link_tmp/home" CLAUDE_WINDOWS_HOME="$link_tmp/win"
+  mkdir -p "$HOME/.claude/plugins" "$HOME/.claude/projects" "$link_tmp/win/.claude"
+  printf 'linux\n' > "$HOME/.claude/projects/only-linux.txt"
+  printf 'linux\n' > "$HOME/.claude/plugins/linux-only.json"
+  printf 'windows\n' > "$link_tmp/win/.claude/CLAUDE.md"
+  printf 'linux\n' > "$HOME/.claude/CLAUDE.md"
+  # shellcheck disable=SC1090
+  source "$CLAUDE_CODE_APPLY_SH"
+  link_windows_profile >/dev/null 2>&1
+  link_windows_profile >/dev/null 2>&1   # idempotente
+  [ -L "$HOME/.claude" ] && echo "symlink"
+  [ "$(readlink -f "$HOME/.claude")" = "$(readlink -f "$link_tmp/win/.claude")" ] && echo "destino"
+  [ "$(cat "$link_tmp/win/.claude/CLAUDE.md")" = "windows" ] && echo "windows-vence"
+  [ -f "$link_tmp/win/.claude/projects/only-linux.txt" ] && echo "mescla"
+  [ ! -e "$link_tmp/win/.claude/plugins/linux-only.json" ] && echo "sem-plugins-linux"
+  ls -d "$HOME"/.claude.wsl-backup-* >/dev/null 2>&1 && echo "backup"
+)"
+rm -rf "$link_tmp"
+for expected in symlink destino windows-vence mescla sem-plugins-linux backup; do
+  if printf '%s\n' "$link_out" | grep -qx "$expected"; then
+    ok "link_windows_profile: $expected"
+  else
+    fail "link_windows_profile: $expected nao verificado (saida: $(printf '%s' "$link_out" | tr '\n' ' '))"
+  fi
+done
 
 if command -v pwsh >/dev/null 2>&1; then
   pwsh -NoProfile -Command "\$errors = \$null; \$null = [System.Management.Automation.Language.Parser]::ParseFile('$(ps_path "$CLAUDE_CODE_APPLY_PS1")', [ref]\$null, [ref]\$errors); if (\$errors.Count -gt 0) { \$errors | ForEach-Object { Write-Error \$_.Message }; exit 1 }"

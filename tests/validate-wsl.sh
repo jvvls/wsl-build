@@ -357,6 +357,18 @@ fi
 printf '\n== Claude Code ==\n'
 check_command claude "Claude Code CLI"
 
+if grep -qi microsoft /proc/version 2>/dev/null; then
+  if [ -L "$HOME/.claude" ] && [[ "$(readlink -f "$HOME/.claude")" == /mnt/*/.claude ]]; then
+    ok "~/.claude compartilhado com o perfil do Windows ($(readlink -f "$HOME/.claude"))"
+  else
+    bad "~/.claude nao e symlink para o .claude do Windows (rode claude-code/apply-profile.sh de novo)"
+  fi
+
+  if [ -f "$HOME/.claude/plugins/installed_plugins.json" ] && grep -qE '"installPath"[[:space:]]*:[[:space:]]*"[A-Za-z]:' "$HOME/.claude/plugins/installed_plugins.json"; then
+    bad "plugins/installed_plugins.json tem caminhos C:\\ do Windows; confira 'claude plugin list' no WSL"
+  fi
+fi
+
 if [ -f "$HOME/.claude/CLAUDE.md" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/../claude-code/CLAUDE.md" ]; then
   if diff -q "$(dirname "${BASH_SOURCE[0]}")/../claude-code/CLAUDE.md" "$HOME/.claude/CLAUDE.md" >/dev/null 2>&1; then
     ok "CLAUDE.md em ~/.claude identico ao do repositorio"

@@ -80,7 +80,7 @@ Este WSL e um ambiente **isolado e dedicado ao projeto DataViva** — nao e um a
 - Go
 - infraestrutura local de bancos via Docker Compose
 - aliases e helpers para uso diario
-- perfil compartilhado do Claude Code (`claude-code/apply-profile.sh`)
+- perfil compartilhado do Claude Code (`claude-code/apply-profile.sh`): `~/.claude` vira symlink para `%USERPROFILE%\.claude`, entao hooks, skills, plugins, login e tudo que o Claude grava la (audit, memoria, historico) sao os mesmos no Windows e no WSL. O `.claude` local anterior fica em `~/.claude.wsl-backup-<timestamp>`. Os hooks usam `node` do PATH e `$HOME/.claude`, sem caminho absoluto. O `claude` do WSL continua sendo o binario Linux.
 
 ## O que fica no Windows
 
