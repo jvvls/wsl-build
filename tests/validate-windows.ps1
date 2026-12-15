@@ -116,7 +116,6 @@ Test-WingetPackage "DBeaver Community" @("DBeaver.DBeaver.Community")
 Test-WingetPackage "MongoDB Compass" @("MongoDB.Compass.Full")
 Test-WingetPackage "AutoHotkey v2" @("AutoHotkey.AutoHotkey")
 Test-WingetPackage "Flow Launcher" @("Flow-Launcher.Flow-Launcher")
-Test-WingetPackage "GlazeWM" @("glzr-io.glazewm", "GlazeWM") $false
 
 Write-Host ""
 Write-Host "== Dev runtimes ==" -ForegroundColor Cyan
@@ -272,18 +271,11 @@ if ($devPath -match "^/home/[^/]+/dev$") {
 Write-Host ""
 Write-Host "== Configs geradas ==" -ForegroundColor Cyan
 $ahkFile = Join-Path $env:USERPROFILE "dev-setup\windows\ahk\jal-hotkeys.ahk"
-$glazeFile = Join-Path $env:USERPROFILE ".glzr\glazewm\config.yaml"
 
 if (Test-Path $ahkFile) {
     Pass "AutoHotkey config existe"
 } else {
     Fail "AutoHotkey config nao encontrada em $ahkFile"
-}
-
-if (Test-Path $glazeFile) {
-    Pass "GlazeWM config existe"
-} else {
-    Skip "GlazeWM config nao encontrada em $glazeFile"
 }
 
 Write-Host ""

@@ -12,7 +12,6 @@ param(
     [bool]$InstallDevGuiApps = $true,
     [bool]$InstallDevRuntimes = $true,
     [bool]$InstallClink = $true,
-    [bool]$InstallWindowManager = $true,
     [bool]$InstallSparkTools = $true,
     [object]$ConfigureWsl = $null,
     [bool]$RemoveOneDrive = $false,
@@ -27,9 +26,8 @@ $SetupRoot = Join-Path $env:USERPROFILE "dev-setup"
 $LogDir = Join-Path $env:USERPROFILE "dev-setup-logs"
 $WindowsConfigDir = Join-Path $SetupRoot "windows"
 $AhkDir = Join-Path $WindowsConfigDir "ahk"
-$GlazeDir = Join-Path $env:USERPROFILE ".glzr\glazewm"
 
-New-Item -ItemType Directory -Force -Path $SetupRoot, $LogDir, $WindowsConfigDir, $AhkDir, $GlazeDir | Out-Null
+New-Item -ItemType Directory -Force -Path $SetupRoot, $LogDir, $WindowsConfigDir, $AhkDir | Out-Null
 
 $LogFile = Join-Path $LogDir ("setup-windows-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
 Start-Transcript -Path $LogFile -Append | Out-Null
@@ -587,7 +585,6 @@ function Install-Packages {
         @{ Name = "GitHub CLI"; Ids = @("GitHub.cli"); Silent = $true },
         @{ Name = "Claude Code"; Ids = @("Anthropic.ClaudeCode"); Silent = $true },
         @{ Name = "Brave"; Ids = @("Brave.Brave", "BraveSoftware.BraveBrowser"); Silent = $true },
-        @{ Name = "PowerToys"; Ids = @("Microsoft.PowerToys"); Silent = $true },
         @{ Name = "AutoHotkey v2"; Ids = @("AutoHotkey.AutoHotkey"); Silent = $true },
         @{ Name = "Flow Launcher"; Ids = @("Flow-Launcher.Flow-Launcher"); Silent = $true },
         @{ Name = "TrafficMonitor"; Ids = @("zhongyang219.TrafficMonitor.Full"); Silent = $false },
@@ -626,12 +623,6 @@ function Install-Packages {
             @{ Name = "VLC"; Ids = @("VideoLAN.VLC"); Silent = $true },
             @{ Name = "VC++ Redistributable x64"; Ids = @("Microsoft.VCRedist.2015+.x64"); Silent = $true },
             @{ Name = "VC++ Redistributable x86"; Ids = @("Microsoft.VCRedist.2015+.x86"); Silent = $true }
-        )
-    }
-
-    if ($InstallWindowManager) {
-        $packages += @(
-            @{ Name = "GlazeWM"; Ids = @("glzr-io.glazewm", "GlazeWM"); Silent = $true }
         )
     }
 
@@ -983,231 +974,6 @@ CapsLock & o::Run A_UserProfile "\dev-setup\windows"
     }
 }
 
-function Configure-GlazeWM {
-    if (-not $InstallWindowManager) {
-        return
-    }
-
-    Write-Section "Configurando GlazeWM"
-
-    $configPath = Join-Path $GlazeDir "config.yaml"
-
-    $glazeConfig = @'
-general:
-  startup_commands: []
-  shutdown_commands: []
-  config_reload_commands: []
-
-gaps:
-  inner_gap: "8px"
-  outer_gap:
-    top: "8px"
-    right: "8px"
-    bottom: "8px"
-    left: "8px"
-
-window_behavior:
-  initial_state: "tiling"
-  state_defaults:
-    floating:
-      centered: true
-      shown_on_top: false
-    fullscreen:
-      maximized: false
-
-workspaces:
-  - name: "1"
-    display_name: "DEV"
-  - name: "2"
-    display_name: "WEB"
-  - name: "3"
-    display_name: "TERM"
-  - name: "4"
-    display_name: "DB"
-  - name: "5"
-    display_name: "CHAT"
-  - name: "6"
-    display_name: "MEDIA"
-  - name: "7"
-    display_name: "GAME"
-  - name: "8"
-    display_name: "MISC"
-  - name: "9"
-    display_name: "FLOAT"
-
-window_rules:
-  - commands: ["move --workspace 1"]
-    match:
-      - window_process: { regex: "Code|Cursor" }
-
-  - commands: ["move --workspace 2"]
-    match:
-      - window_process: { regex: "brave|chrome|msedge|firefox" }
-
-  - commands: ["move --workspace 3"]
-    match:
-      - window_process: { regex: "WindowsTerminal|wt|powershell|cmd" }
-
-  - commands: ["move --workspace 4"]
-    match:
-      - window_process: { regex: "dbeaver|MongoDBCompass" }
-
-  - commands: ["move --workspace 5"]
-    match:
-      - window_process: { regex: "Discord|Teams" }
-
-  - commands: ["move --workspace 6"]
-    match:
-      - window_process: { regex: "stremio|vlc" }
-
-  - commands: ["move --workspace 7"]
-    match:
-      - window_process: { regex: "steam|Steam|steamwebhelper" }
-
-  - commands: ["set-floating --centered"]
-    match:
-      - window_process: { regex: "Flow.Launcher|PowerToys|TrafficMonitor|HWiNFO64|NVCleanstall|Display Driver Uninstaller|DDU" }
-
-binding_modes:
-  - name: "resize"
-    keybindings:
-      - commands: ["resize --width -2%"]
-        bindings: ["h", "left"]
-      - commands: ["resize --width +2%"]
-        bindings: ["l", "right"]
-      - commands: ["resize --height +2%"]
-        bindings: ["k", "up"]
-      - commands: ["resize --height -2%"]
-        bindings: ["j", "down"]
-      - commands: ["wm-disable-binding-mode --name resize"]
-        bindings: ["escape", "enter", "alt+r"]
-
-keybindings:
-  - commands: ["focus --direction left"]
-    bindings: ["alt+h", "alt+left"]
-  - commands: ["focus --direction right"]
-    bindings: ["alt+l", "alt+right"]
-  - commands: ["focus --direction up"]
-    bindings: ["alt+k", "alt+up"]
-  - commands: ["focus --direction down"]
-    bindings: ["alt+j", "alt+down"]
-
-  - commands: ["move --direction left"]
-    bindings: ["alt+shift+h", "alt+shift+left"]
-  - commands: ["move --direction right"]
-    bindings: ["alt+shift+l", "alt+shift+right"]
-  - commands: ["move --direction up"]
-    bindings: ["alt+shift+k", "alt+shift+up"]
-  - commands: ["move --direction down"]
-    bindings: ["alt+shift+j", "alt+shift+down"]
-
-  - commands: ["resize --width -2%"]
-    bindings: ["alt+u"]
-  - commands: ["resize --width +2%"]
-    bindings: ["alt+p"]
-  - commands: ["resize --height +2%"]
-    bindings: ["alt+o"]
-  - commands: ["resize --height -2%"]
-    bindings: ["alt+i"]
-
-  - commands: ["wm-enable-binding-mode --name resize"]
-    bindings: ["alt+r"]
-
-  - commands: ["toggle-floating --centered"]
-    bindings: ["alt+shift+space"]
-  - commands: ["toggle-tiling"]
-    bindings: ["alt+t"]
-  - commands: ["toggle-fullscreen"]
-    bindings: ["alt+f"]
-  - commands: ["toggle-minimized"]
-    bindings: ["alt+m"]
-  - commands: ["close"]
-    bindings: ["alt+shift+q"]
-
-  - commands: ["wm-reload-config"]
-    bindings: ["alt+shift+r"]
-  - commands: ["wm-redraw"]
-    bindings: ["alt+shift+w"]
-  - commands: ["wm-toggle-pause"]
-    bindings: ["alt+shift+p"]
-
-  - commands: ["shell-exec wt"]
-    bindings: ["alt+enter"]
-  - commands: ["shell-exec brave"]
-    bindings: ["alt+b"]
-  - commands: ["shell-exec code"]
-    bindings: ["alt+c"]
-  - commands: ["shell-exec explorer"]
-    bindings: ["alt+e"]
-
-  - commands: ["focus --workspace 1"]
-    bindings: ["alt+1"]
-  - commands: ["focus --workspace 2"]
-    bindings: ["alt+2"]
-  - commands: ["focus --workspace 3"]
-    bindings: ["alt+3"]
-  - commands: ["focus --workspace 4"]
-    bindings: ["alt+4"]
-  - commands: ["focus --workspace 5"]
-    bindings: ["alt+5"]
-  - commands: ["focus --workspace 6"]
-    bindings: ["alt+6"]
-  - commands: ["focus --workspace 7"]
-    bindings: ["alt+7"]
-  - commands: ["focus --workspace 8"]
-    bindings: ["alt+8"]
-  - commands: ["focus --workspace 9"]
-    bindings: ["alt+9"]
-
-  - commands: ["move --workspace 1", "focus --workspace 1"]
-    bindings: ["alt+shift+1"]
-  - commands: ["move --workspace 2", "focus --workspace 2"]
-    bindings: ["alt+shift+2"]
-  - commands: ["move --workspace 3", "focus --workspace 3"]
-    bindings: ["alt+shift+3"]
-  - commands: ["move --workspace 4", "focus --workspace 4"]
-    bindings: ["alt+shift+4"]
-  - commands: ["move --workspace 5", "focus --workspace 5"]
-    bindings: ["alt+shift+5"]
-  - commands: ["move --workspace 6", "focus --workspace 6"]
-    bindings: ["alt+shift+6"]
-  - commands: ["move --workspace 7", "focus --workspace 7"]
-    bindings: ["alt+shift+7"]
-  - commands: ["move --workspace 8", "focus --workspace 8"]
-    bindings: ["alt+shift+8"]
-  - commands: ["move --workspace 9", "focus --workspace 9"]
-    bindings: ["alt+shift+9"]
-
-  - commands: ["focus --next-active-workspace"]
-    bindings: ["alt+s"]
-  - commands: ["focus --prev-active-workspace"]
-    bindings: ["alt+a"]
-  - commands: ["focus --recent-workspace"]
-    bindings: ["alt+d"]
-
-  - commands: ["move-workspace --direction left"]
-    bindings: ["alt+shift+a"]
-  - commands: ["move-workspace --direction right"]
-    bindings: ["alt+shift+d"]
-
-  - commands: ["wm-exit"]
-    bindings: ["alt+shift+e"]
-'@
-
-    Set-Content -Path $configPath -Value $glazeConfig -Encoding UTF8
-
-    Invoke-Safely "Criar startup task do GlazeWM" {
-        $taskAction = "powershell.exe -NoProfile -WindowStyle Hidden -Command `"Start-Process glazewm -ArgumentList 'start'`""
-        schtasks /Create /TN "Jal GlazeWM" /TR $taskAction /SC ONLOGON /F | Out-Null
-    }
-
-    Invoke-Safely "Iniciar GlazeWM agora" {
-        Start-Process glazewm -ArgumentList "start"
-    }
-
-    Write-Ok "GlazeWM configurado em $configPath"
-}
-
 function Clone-Dotfiles {
     if (-not $DotfilesRepo) {
         Write-Warn "DotfilesRepo vazio. Pulando clone de dotfiles."
@@ -1378,7 +1144,6 @@ Configure-Clink
 Configure-Git
 Clone-Dotfiles
 Configure-AutoHotkey
-Configure-GlazeWM
 
 Invoke-Safely "Aplicar perfil Claude Code" {
     $claudeCodeApplier = if ($PSScriptRoot) { Join-Path $PSScriptRoot "..\claude-code\apply-profile.ps1" } else { $null }

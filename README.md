@@ -96,12 +96,10 @@ O setup automatico do Windows instala e configura:
 - Claude Code
 - Brave
 - Docker Desktop
-- PowerToys
 - AutoHotkey v2
 - Flow Launcher
 - TrafficMonitor
 - HWiNFO
-- GlazeWM
 - Clink no cmd, com prompt estilo zsh (pasta atual + branch do git) e autocompletar do clink-completions (git, npm, pip, yarn, nvm, ssh, kubectl, dotnet...)
 - Prompt de Comando como perfil padrao do Windows Terminal e terminal padrao do VS Code no Windows
 - Java 21, Node.js, Python e Go (via `-InstallDevRuntimes`)
@@ -160,7 +158,6 @@ O script faz, em ordem geral:
 - configura Git basico no Windows
 - cria arquivos de configuracao em `%USERPROFILE%\dev-setup\windows`
 - instala e inicia os keybinds do AutoHotkey
-- configura GlazeWM como window manager
 - pergunta se voce quer configurar o WSL
 - se confirmar, habilita recursos do WSL2
 - se confirmar, instala a distro Ubuntu, se ainda nao existir
@@ -192,7 +189,6 @@ Parametros principais:
 - `-InstallDevGuiApps $false`: pula apps graficos de desenvolvimento
 - `-InstallDevRuntimes $false`: pula Java 21, Node.js, Python e Go (o Windows deixa de ser o ambiente de dev geral)
 - `-InstallClink $false`: pula o Clink, o prompt e o autocompletar do cmd, e nao troca o terminal padrao do Windows Terminal nem do VS Code
-- `-InstallWindowManager $false`: pula GlazeWM
 - `-InstallSparkTools $true`: instala Spark no WSL via tarball Apache e configura Spark/Hadoop winutils no Windows
 - `-InstallSparkTools $false`: pula Spark e winutils
 - `-ConfigureWsl $true`: habilita e configura o WSL sem perguntar
@@ -216,7 +212,6 @@ Depois do reboot, rode o script novamente como Administrador ou deixe a retomada
 
 ```text
 %USERPROFILE%\dev-setup\windows\ahk\jal-hotkeys.ahk
-%USERPROFILE%\.glzr\glazewm\config.yaml
 %USERPROFILE%\dev-setup-logs\setup-windows-*.log
 C:\apps\spark\bin\spark-shell.cmd
 C:\apps\hadoop\bin\winutils.exe
@@ -251,10 +246,7 @@ PYSPARK_PYTHON=python3
 
 ## Keybinds personalizados
 
-O setup configura dois grupos de atalhos:
-
-- AutoHotkey: atalhos globais com `CapsLock` como tecla leader
-- GlazeWM: atalhos de foco, workspace, tiling, resize e apps
+O setup configura atalhos globais via AutoHotkey, com `CapsLock` como tecla leader.
 
 ### AutoHotkey
 
@@ -276,82 +268,6 @@ O setup configura dois grupos de atalhos:
 | `Win + 1..9` | atalho nativo do Windows: abre/alterna o programa daquela posicao da barra de tarefas |
 | `CapsLock + r` | recarrega o arquivo de hotkeys |
 | `CapsLock + o` | abre a pasta de configs do setup |
-
-### GlazeWM
-
-#### Navegacao de janelas
-
-| Atalho | Acao |
-| --- | --- |
-| `Alt + h` ou `Alt + Left` | foco para a esquerda |
-| `Alt + l` ou `Alt + Right` | foco para a direita |
-| `Alt + k` ou `Alt + Up` | foco para cima |
-| `Alt + j` ou `Alt + Down` | foco para baixo |
-| `Alt + Shift + h` ou `Alt + Shift + Left` | move janela para a esquerda |
-| `Alt + Shift + l` ou `Alt + Shift + Right` | move janela para a direita |
-| `Alt + Shift + k` ou `Alt + Shift + Up` | move janela para cima |
-| `Alt + Shift + j` ou `Alt + Shift + Down` | move janela para baixo |
-
-#### Resize e modos
-
-| Atalho | Acao |
-| --- | --- |
-| `Alt + u` | diminui largura |
-| `Alt + p` | aumenta largura |
-| `Alt + o` | aumenta altura |
-| `Alt + i` | diminui altura |
-| `Alt + r` | entra no modo resize |
-| `h`, `l`, `k`, `j` no modo resize | redimensiona a janela |
-| `Esc`, `Enter` ou `Alt + r` no modo resize | sai do modo resize |
-| `Alt + Shift + Space` | alterna floating centralizado |
-| `Alt + t` | alterna tiling |
-| `Alt + f` | alterna fullscreen |
-| `Alt + m` | minimiza |
-| `Alt + Shift + q` | fecha janela |
-
-#### Comandos do GlazeWM
-
-| Atalho | Acao |
-| --- | --- |
-| `Alt + Shift + r` | recarrega configuracao |
-| `Alt + Shift + w` | redesenha janelas |
-| `Alt + Shift + p` | pausa ou retoma o window manager |
-| `Alt + Shift + e` | encerra o GlazeWM |
-
-#### Apps rapidos
-
-| Atalho | Acao |
-| --- | --- |
-| `Alt + Enter` | abre Windows Terminal |
-| `Alt + b` | abre Brave |
-| `Alt + c` | abre VS Code |
-| `Alt + e` | abre Explorer |
-
-#### Workspaces
-
-| Atalho | Acao |
-| --- | --- |
-| `Alt + 1..9` | muda para o workspace |
-| `Alt + Shift + 1..9` | move a janela para o workspace e foca nele |
-| `Alt + s` | vai para o proximo workspace ativo |
-| `Alt + a` | vai para o workspace ativo anterior |
-| `Alt + d` | volta ao workspace recente |
-| `Alt + Shift + a` | move o workspace para a esquerda |
-| `Alt + Shift + d` | move o workspace para a direita |
-
-Workspaces padrao:
-
-| Numero | Nome | Uso |
-| --- | --- | --- |
-| `1` | `DEV` | VS Code e Cursor |
-| `2` | `WEB` | navegadores |
-| `3` | `TERM` | terminais |
-| `4` | `DB` | DBeaver e MongoDB Compass |
-| `5` | `CHAT` | Discord e Teams |
-| `6` | `MEDIA` | Stremio e VLC |
-| `7` | `GAME` | Steam |
-| `8` | `MISC` | geral |
-| `9` | `FLOAT` | janelas soltas |
 
 ## 1. Instalar o WSL
 
