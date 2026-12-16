@@ -211,6 +211,7 @@ check_command node "Node.js"
 check_command npm "npm"
 check_command pnpm "pnpm"
 check_command yarn "yarn"
+check_command bun "Bun"
 check_command tsc "TypeScript"
 check_command ts-node "ts-node"
 check_command tsx "tsx"
@@ -223,9 +224,11 @@ check_command stylelint "stylelint"
 
 check_runs "node responde" node --version
 check_runs "pnpm responde" pnpm --version
+check_runs "bun responde" bun --version
 check_command_not_windows_path node "Node.js"
 check_command_not_windows_path npm "npm"
 check_command_not_windows_path pnpm "pnpm"
+check_command_not_windows_path bun "Bun"
 
 printf '\n== Java ==\n'
 JAVA_11_HOME="${JAVA_11_HOME:-$(java_home_for_major 11)}"

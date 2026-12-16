@@ -58,7 +58,7 @@ WITH_DBS=true ./tests/validate-wsl.sh
 
 A ideia deste ambiente e separar bem os papeis:
 
-- Windows: ambiente de desenvolvimento geral — Java 21, Node.js, Python, Go, apps graficos (VS Code, DBeaver, MongoDB Compass, navegador) e cmd com Clink
+- Windows: ambiente de desenvolvimento geral — Java 21, Node.js, Bun, Python, Go, apps graficos (VS Code, DBeaver, MongoDB Compass, navegador) e cmd com Clink
 - WSL/Ubuntu: ambiente isolado e dedicado especificamente ao projeto DataViva, com Java 11
 
 Isso evita mistura de ferramentas Windows com ferramentas Linux e deixa o fluxo mais previsivel.
@@ -72,7 +72,7 @@ Este WSL e um ambiente **isolado e dedicado ao projeto DataViva** — nao e um a
 - Docker Engine + Docker Compose
 - clientes Postgres e MySQL
 - Node.js via NVM
-- npm, pnpm e yarn
+- npm, pnpm, yarn e Bun (Bun via `npm install -g`, sob o Node do NVM)
 - TypeScript, ts-node, tsx, ESLint, Prettier, Vite, live-server, htmlhint e stylelint
 - OpenJDK 11 via APT (unico Java deste WSL, exigido pelo DataViva)
 - Apache Spark opcional via tarball Apache, usando o mesmo Java 11 que ja e o padrao do terminal
@@ -102,7 +102,7 @@ O setup automatico do Windows instala e configura:
 - HWiNFO
 - Clink no cmd, com prompt estilo zsh (pasta atual + branch do git) e autocompletar do clink-completions (git, npm, pip, yarn, nvm, ssh, kubectl, dotnet...)
 - Prompt de Comando como perfil padrao do Windows Terminal e terminal padrao do VS Code no Windows
-- Java 21, Node.js, Python e Go (via `-InstallDevRuntimes`)
+- Java 21, Node.js, Bun, Python e Go (via `-InstallDevRuntimes`)
 - perfil compartilhado do Claude Code (`claude-code/apply-profile.ps1`)
 
 Opcionalmente:
@@ -187,7 +187,7 @@ Parametros principais:
 - `-InstallNvidiaTools $false`: pula ferramentas NVIDIA mesmo com GPU NVIDIA detectada
 - `-InstallGamingApps $false`: pula Steam, Discord, Stremio, VLC e runtimes de jogos
 - `-InstallDevGuiApps $false`: pula apps graficos de desenvolvimento
-- `-InstallDevRuntimes $false`: pula Java 21, Node.js, Python e Go (o Windows deixa de ser o ambiente de dev geral)
+- `-InstallDevRuntimes $false`: pula Java 21, Node.js, Bun, Python e Go (o Windows deixa de ser o ambiente de dev geral)
 - `-InstallClink $false`: pula o Clink, o prompt e o autocompletar do cmd, e nao troca o terminal padrao do Windows Terminal nem do VS Code
 - `-InstallSparkTools $true`: instala Spark no WSL via tarball Apache e configura Spark/Hadoop winutils no Windows
 - `-InstallSparkTools $false`: pula Spark e winutils

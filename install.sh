@@ -419,6 +419,7 @@ install_nvm_node() {
     tsx \
     pnpm \
     yarn \
+    bun \
     eslint \
     prettier \
     vite \
@@ -873,6 +874,7 @@ export NVM_DIR="$HOME/.nvm"
 node -v
 npm -v
 pnpm -v
+bun -v
 tsc -v
 echo
 

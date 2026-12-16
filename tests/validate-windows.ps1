@@ -123,6 +123,7 @@ if ($SkipDevRuntimes) {
     Skip "validacao de dev runtimes pulada por parametro"
 } else {
     Test-WingetPackage "Node.js LTS" @("OpenJS.NodeJS.LTS")
+    Test-WingetPackage "Bun" @("Oven-sh.Bun")
     Test-WingetPackage "Go" @("GoLang.Go")
     Test-WingetPackage "Python 3.12" @("Python.Python.3.12")
     Test-WingetPackage "Temurin JDK 21" @("EclipseAdoptium.Temurin.21.JDK")

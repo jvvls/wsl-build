@@ -603,6 +603,7 @@ function Install-Packages {
     if ($InstallDevRuntimes) {
         $packages += @(
             @{ Name = "Node.js LTS"; Ids = @("OpenJS.NodeJS.LTS"); Silent = $true },
+            @{ Name = "Bun"; Ids = @("Oven-sh.Bun"); Silent = $true },
             @{ Name = "Go"; Ids = @("GoLang.Go"); Silent = $true },
             @{ Name = "Python 3.12"; Ids = @("Python.Python.3.12"); Silent = $true },
             @{ Name = "Temurin JDK 21"; Ids = @("EclipseAdoptium.Temurin.21.JDK"); Silent = $true }
