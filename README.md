@@ -95,6 +95,8 @@ O setup automatico do Windows instala e configura:
 - GitHub CLI
 - Claude Code
 - Brave
+- Notepad++
+- LibreOffice
 - Docker Desktop
 - AutoHotkey v2
 - Flow Launcher

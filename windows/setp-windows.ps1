@@ -585,6 +585,8 @@ function Install-Packages {
         @{ Name = "GitHub CLI"; Ids = @("GitHub.cli"); Silent = $true },
         @{ Name = "Claude Code"; Ids = @("Anthropic.ClaudeCode"); Silent = $true },
         @{ Name = "Brave"; Ids = @("Brave.Brave", "BraveSoftware.BraveBrowser"); Silent = $true },
+        @{ Name = "Notepad++"; Ids = @("Notepad++.Notepad++"); Silent = $true },
+        @{ Name = "LibreOffice"; Ids = @("TheDocumentFoundation.LibreOffice"); Silent = $true },
         @{ Name = "AutoHotkey v2"; Ids = @("AutoHotkey.AutoHotkey"); Silent = $true },
         @{ Name = "Flow Launcher"; Ids = @("Flow-Launcher.Flow-Launcher"); Silent = $true },
         @{ Name = "TrafficMonitor"; Ids = @("zhongyang219.TrafficMonitor.Full"); Silent = $false },
